@@ -1,0 +1,75 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sunoguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sunoguard}
+      POSTGRES_DB: ${POSTGRES_DB:-sunoguard}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sunoguard} -d ${POSTGRES_DB:-sunoguard}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SUNOGUARD_ENVIRONMENT: ${SUNOGUARD_ENVIRONMENT:-production}
+      SUNOGUARD_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-sunoguard}:${POSTGRES_PASSWORD:-sunoguard}@postgres:5432/${POSTGRES_DB:-sunoguard}
+      SUNOGUARD_API_KEYS: ${SUNOGUARD_API_KEYS:-change-me-in-production}
+      SUNOGUARD_CORS_ORIGINS: ${SUNOGUARD_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}
+      SUNOGUARD_RELEASE_DIR: /app/sunoguard-ml/artifacts/release/v1.0.0
+      SUNOGUARD_UPLOAD_DIR: /data/uploads
+      SUNOGUARD_PLOTS_DIR: /data/plots
+      SUNOGUARD_USE_ONNX: "true"
+      SUNOGUARD_VERIFY_RELEASE_CHECKSUMS: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - upload_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/v1/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    command: >
+      sh -c "alembic -c alembic.ini upgrade head && uvicorn sunoguard_api.main:get_app --factory --host 0.0.0.0 --port 8000"
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: /api
+        VITE_USE_MOCKS: "false"
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      SUNOGUARD_API_UPSTREAM: http://api:8000/
+      SUNOGUARD_API_KEY: ${SUNOGUARD_API_KEYS:-change-me-in-production}
+    ports:
+      - "3000:80"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:80/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+volumes:
+  pgdata:
+  upload_data:

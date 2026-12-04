@@ -1,0 +1,36 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libsndfile1 \
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && addgroup --system sunoguard \
+    && adduser --system --ingroup sunoguard sunoguard
+
+COPY sunoguard-ml/pyproject.toml sunoguard-ml/README.md ./sunoguard-ml/
+COPY sunoguard-ml/src ./sunoguard-ml/src
+COPY sunoguard-ml/configs ./sunoguard-ml/configs
+COPY sunoguard-ml/artifacts/release/v1.0.0 ./sunoguard-ml/artifacts/release/v1.0.0
+
+COPY backend/pyproject.toml backend/alembic.ini ./backend/
+COPY backend/sunoguard_api ./backend/sunoguard_api
+
+RUN pip install --upgrade pip && pip install ./sunoguard-ml ./backend \
+    && mkdir -p /data/uploads /data/plots \
+    && chown -R sunoguard:sunoguard /app /data
+
+USER sunoguard
+WORKDIR /app/backend
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8000/v1/health || exit 1
+
+CMD ["uvicorn", "sunoguard_api.main:get_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+[data-theme='dark'] {
+  --bg-main: #080f1c;
+  --bg-sidebar: #0d1726;
+  --bg-secondary: #111e30;
+  --bg-elevated: #17273d;
+  --border-subtle: #213247;
+  --text-primary: #f1f5f9;
+  --text-secondary: #91a1b5;
+  --text-muted: #728399;
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg-main: #f3f6fb;
+  --bg-sidebar: #ffffff;
+  --bg-secondary: #ffffff;
+  --bg-elevated: #edf2f8;
+  --border-subtle: #d6e0ec;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  color-scheme: light;
+}
+
+@layer base {
+  body {
+    font-family: 'Inter', 'Manrope', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: 'Manrope', 'Inter', system-ui, sans-serif;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  [data-theme='dark'] {
+    --bg-main: #ffffff;
+    --bg-secondary: #ffffff;
+    --bg-elevated: #f8fafc;
+    --border-subtle: #cbd5e1;
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
+  }
+}
