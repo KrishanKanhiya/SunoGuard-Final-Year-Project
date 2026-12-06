@@ -39,14 +39,14 @@ test('full-stack E2E: register fan/id_00 machine, analyze held-out normal + abno
 
   // 1. Register a fan/id_00 machine
   await page.goto('/machines');
-  await page.getByRole('button', { name: /Add Machine/i }).click();
+  await page.getByRole('button', { name: /Add Machine/i }).first().click();
   await page.getByPlaceholder(/Cooling Exhaust Fan/i).fill(machineName);
   const selects = page.locator('form select');
   await selects.nth(0).selectOption('fan');
   await selects.nth(1).selectOption('id_00');
   await page.getByRole('button', { name: /Register Machine/i }).click();
 
-  await expect(page.getByText(machineName)).toBeVisible();
+  await expect(page.getByRole('link', { name: machineName })).toBeVisible();
 
   // 2. Analyze held-out normal clip -> expect Healthy
   await page.goto('/analysis');

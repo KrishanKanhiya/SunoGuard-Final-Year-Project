@@ -12,6 +12,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
+from sunoguard_api.config import APISettings
 from sunoguard_api.db import Base
 from sunoguard_api.models_orm import (  # noqa: F401
     AlertORM,
@@ -32,13 +33,14 @@ target_metadata = Base.metadata
 
 
 def _get_url() -> str:
-    return os.environ.get(
-        "SUNOGUARD_DATABASE_URL",
-        config.get_main_option(
-            "sqlalchemy.url",
-            "postgresql+asyncpg://sunoguard:sunoguard@localhost:5432/sunoguard",
-        ),
-    )
+    env_url = os.environ.get("SUNOGUARD_DATABASE_URL")
+    if env_url:
+        return env_url
+    ini_url = config.get_main_option("sqlalchemy.url")
+    default_ini = "postgresql+asyncpg://sunoguard:sunoguard@localhost:5432/sunoguard"
+    if ini_url and ini_url != default_ini:
+        return ini_url
+    return APISettings().database_url
 
 
 def run_migrations_offline() -> None:

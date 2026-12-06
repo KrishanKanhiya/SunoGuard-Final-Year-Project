@@ -78,7 +78,7 @@ export function RegisterPage() {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Alex Mercer"
+                  placeholder="Krishan Kanhiya"
                   className="h-9 w-full rounded-md border border-border-subtle bg-bg-secondary pl-9 pr-3 focus:border-accent-cyan focus:outline-none"
                 />
               </div>

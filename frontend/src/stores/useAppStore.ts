@@ -62,7 +62,7 @@ export const useAppStore = create<AppState>()(
       sidebarCollapsed: false,
       apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '/api',
       workspaceName: 'Plant Alpha — Predictive Acoustics',
-      operatorName: 'Alex Mercer',
+      operatorName: 'Krishan Kanhiya',
       operatorEmail: 'engineer@plant-alpha.io',
       operatorRole: 'Reliability Engineer',
       authenticated: true,

@@ -28,6 +28,16 @@ export default defineConfig(({ mode }) => {
                 proxyReq.setHeader('X-API-Key', proxyApiKey);
               }
             });
+            proxy.on('error', (_err, _req, res) => {
+              if ('writeHead' in res && !res.headersSent) {
+                res.writeHead(503, { 'Content-Type': 'application/json' });
+                res.end(
+                  JSON.stringify({
+                    detail: `Backend API unreachable at ${apiTarget}. Start FastAPI on port 8000.`,
+                  })
+                );
+              }
+            });
           },
         },
       },

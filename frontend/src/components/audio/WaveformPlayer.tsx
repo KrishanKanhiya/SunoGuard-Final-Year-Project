@@ -29,6 +29,7 @@ export function WaveformPlayer({
       return;
     }
 
+    let active = true;
     const ws = WaveSurfer.create({
       container: containerRef.current,
       waveColor: '#3B82F6',
@@ -43,19 +44,35 @@ export function WaveformPlayer({
 
     wsRef.current = ws;
     ws.on('ready', () => {
+      if (!active) return;
       setDuration(ws.getDuration());
       setReady(true);
     });
-    ws.on('audioprocess', () => setCurrentTime(ws.getCurrentTime()));
-    ws.on('seeking', () => setCurrentTime(ws.getCurrentTime()));
-    ws.on('play', () => setPlaying(true));
-    ws.on('pause', () => setPlaying(false));
-    ws.on('finish', () => setPlaying(false));
-    ws.load(audioUrl);
+    ws.on('audioprocess', () => {
+      if (active) setCurrentTime(ws.getCurrentTime());
+    });
+    ws.on('seeking', () => {
+      if (active) setCurrentTime(ws.getCurrentTime());
+    });
+    ws.on('play', () => {
+      if (active) setPlaying(true);
+    });
+    ws.on('pause', () => {
+      if (active) setPlaying(false);
+    });
+    ws.on('finish', () => {
+      if (active) setPlaying(false);
+    });
+    Promise.resolve(ws.load(audioUrl)).catch(() => undefined);
 
     return () => {
-      ws.destroy();
+      active = false;
       wsRef.current = null;
+      try {
+        ws.destroy();
+      } catch {
+        // Ignore abort during unmount mid-decode
+      }
     };
   }, [audioUrl, height]);
 
