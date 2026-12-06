@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && addgroup --system sunoguard \
     && adduser --system --ingroup sunoguard sunoguard
 
-COPY sunoguard-ml/pyproject.toml sunoguard-ml/README.md ./sunoguard-ml/
+COPY sunoguard-ml/pyproject.toml ./sunoguard-ml/
 COPY sunoguard-ml/src ./sunoguard-ml/src
 COPY sunoguard-ml/configs ./sunoguard-ml/configs
 COPY sunoguard-ml/artifacts/release/v1.0.0 ./sunoguard-ml/artifacts/release/v1.0.0

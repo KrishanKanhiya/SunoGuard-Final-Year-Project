@@ -2,84 +2,119 @@
 
 > **Listen to Machines. Detect Problems Early.**
 
-SunoGuard AI is an end-to-end, unsupervised machine-sound anomaly detection and predictive maintenance platform built with **PyTorch + Librosa**, **FastAPI + PostgreSQL/SQLite**, and **React + TypeScript**. Models are trained exclusively on normal operating audio and served through a reverse-proxied industrial web console.
+SunoGuard AI is an end-to-end, unsupervised machine-sound anomaly detection and predictive maintenance platform. Models are trained exclusively on normal operating audio with **PyTorch + Librosa**, served via a **FastAPI + PostgreSQL/SQLite** backend (`backend/`), and operated through a reverse-proxied **React + TypeScript** industrial web console (`frontend/`).
 
 ---
 
-## Repository Architecture
+## 1. Repository Architecture
 
 ```text
-Final project/
-├── sunoguard-ml/        # ML training, evaluation, ONNX export & v1.0.0 release models
-│   ├── src/sunoguard/   # Data pipeline, log-mel DSP, DenseAE/ConvAE/CNN models, scoring, predict()
-│   ├── artifacts/       # Released v1.0.0 bundles (8 scopes, 33/33 SHA-256 checksums)
-│   ├── docs/            # Phase summaries, model selection, API contract, phone protocol, runbooks
-│   ├── scripts/         # Training runners, OpenAPI export/contract check, load test, release builder
-│   └── tests/           # 35 pytest unit, leakage, parity, API & Phase 6/7 tests
-├── backend/             # FastAPI + async SQLAlchemy 2.0 + Alembic + Docker Compose service
+SunoGuard-Final-Year-Project/
+├── start_sunoguard.bat  # One-click Windows launcher (WSL2 FastAPI :8000 + Vite :5173 + browser)
+├── README.md            # Unified project documentation (single source of truth)
+├── backend/             # FastAPI + async SQLAlchemy 2.0 + Alembic + Docker Compose
 │   ├── sunoguard_api/   # REST API (/v1/health, /ready, /models, /machines, /analyze, /alerts, /calibration, /drift, /metrics)
 │   ├── openapi.json     # Canonical OpenAPI schema synced with frontend TypeScript codegen
 │   └── Dockerfile.api, docker-compose.yml, alembic.ini, .env.example
-└── frontend/            # React 19 + TypeScript + Vite ("Industrial Acoustic Intelligence")
-    ├── src/             # AppShell, Login/Register, Dashboard, Analysis Lab, Machines & Calibration, Reports, Alerts, Settings
-    ├── e2e/             # Playwright full-stack E2E suite on held-out MIMII WAV clips
-    └── vite.config.ts, Dockerfile, nginx.conf.template, vitest.config.ts, .env.example
+├── frontend/            # React 19 + TypeScript + Vite ("Industrial Acoustic Intelligence")
+│   ├── src/             # Generated OpenAPI types, API client, AppShell, Login/Register, Dashboard, Analysis Lab, Machines, Alerts, Reports, Settings
+│   ├── public/          # favicon.svg
+│   ├── e2e/             # Playwright full-stack E2E suite on held-out MIMII WAV clips
+│   └── vite.config.ts, Dockerfile, nginx.conf.template, vitest.config.ts, .env.example
+└── sunoguard-ml/        # ML training, evaluation, ONNX export & v1.0.0 release models
+    ├── src/sunoguard/   # Data pipeline, log-mel DSP, DenseAE/ConvAE/CNN models, scoring, predict(), schema.sql
+    ├── configs/         # Base, Phase 1/3, ConvAE, CNNEmbedding, per-type & cross-SNR YAML configs
+    ├── artifacts/       # Released v1.0.0 bundles (8 scopes, 33/33 SHA-256 checksums, gitignored)
+    ├── docs/            # Model selection, API contract notes, phone protocol, calibration UX, runbooks
+    ├── scripts/         # Training runners, OpenAPI export/contract check, load test, release builder
+    └── tests/           # 35 pytest unit, leakage, parity, API & Phase 6/7 tests
 ```
 
-### Runtime Request Flow
-
+### Runtime Request & Auth Flow
 ```text
-Browser (frontend/ :5173 or :3000)
+Browser (frontend/ :5173 dev or :3000 Docker)
   └──> /api/* Reverse Proxy (Vite in dev, Nginx in Docker — injects X-API-Key server-side)
-         └──> FastAPI (backend/ :8000) + SQLite / PostgreSQL
+         └──> FastAPI (backend/ :8000) + SQLite / PostgreSQL (Alembic 0001/0002)
                 └──> Preloaded v1.0.0 ONNX Models (sunoguard-ml/artifacts/release/v1.0.0/)
 ```
+- **Zero browser secrets:** `X-API-Key` is never bundled into frontend JavaScript (`0` secret matches in `frontend/dist/`).
 
 ---
 
-## Complete Project Progress (Start to Current)
+## 2. Complete Project Progress (Start to Current)
 
-| Phase | Scope & Outcome | Key Verified Results |
+| Phase / Workstream | Status | Verified Results & Deliverables |
 | :--- | :--- | :--- |
-| **Stage A: Data & Features** | MIMII `6 dB` `fan` + `slider` ingestion, manifest & leak-free splits | **`9,644`** valid WAV clips (`0` invalid/unmatched); train-only `FeatureScaler` & 128-bin log-mel `.npz` caches for all 8 IDs & 2 types |
-| **Phase 0: GPU Environment** | WSL2 Ubuntu CUDA setup | `CUDA 13.0`, NVIDIA RTX 2050 (`4 GB` VRAM), `AMP FP16` verified (`sunoguard-ml/reports/phase0_environment.md`) |
-| **Phase 1: DenseAE Baseline** | `DenseAutoencoder` (`per_machine_id`, seed `42`) | Trained & exported all 8 `fan` + `slider` scopes (`AUC_arith = 0.9555`, `F1 = 0.8494`; `sunoguard-ml/docs/results/phase1_summary.md`) |
-| **Phase 2: Model Comparison** | Cross-architecture benchmark on identical splits | `dense_ae` (`per_machine_type`, `0.9540`), `conv_ae` (`per_machine_id`, `0.9250`), `cnn_embedding` (`per_machine_type`, Mahalanobis `0.9397`) |
-| **Phase 3: Robustness & Multi-Seed** | Unified `classify_status()`, `clip_dc` normalization & `mean_std(1.5, 3.0)` | `AUC_arith = 0.9587`, `F1 = 0.8545`; cut simulated smartphone drift **`4x–60x`** across seeds `42–44` |
-| **Phase 4: `v1.0.0` Release** | Production model selection & packaging | 8 `dense_ae` `per_machine_id` bundles packaged in `sunoguard-ml/artifacts/release/v1.0.0/` (`18 MB`, `33/33` SHA-256 verified) |
-| **Phase 5: FastAPI + DB Backend** | Production API service in `backend/sunoguard_api/` | Preloaded ONNX inference (`58.63 ms` warm p50 / `219.62 ms` E2E p50 / `16.60 rps`), Alembic `0001`/`0002`, debounced alerts, on-site calibration + rollback, Docker Compose |
-| **Phase 6: Real-Phone Tooling** | Field calibration UX & weak-scope study | Added `sunoguard ingest-phone`, `sunoguard evaluate-real`, `docs/real_phone_protocol.md`, `docs/calibration_ux.md`, and `fan/id_00` & `fan/id_04` study *(awaiting real user WAVs for field metrics)* |
-| **Phase 7: CI/CD & Hardening** | Automation, drift monitoring & expansion prep | Added `.github/workflows/{ci,release}.yml`, `/metrics` + `/drift`, `scripts/build_release.py`, `scripts/estimate_zenodo_sizes.py`, per-type & cross-SNR configs *(large `valve`/`pump` downloads await user approval)* |
-| **Full-Stack Web Platform** | React + TS + Vite UI connected end-to-end to FastAPI | OpenAPI-generated types (`generated.ts`), zero secrets in browser JS bundle (`0` matches in `dist/`), all 17 routes wired, WaveSurfer + 1024-pt STFT + real FFT + radial gauge, calibration wizard & optimistic alerts |
+| **Stage A: Data & Features** | Completed | **`9,644`** valid MIMII `6 dB` `fan` + `slider` WAV clips (`0` invalid/unmatched); leak-free splits; train-only `FeatureScaler` & 128-bin log-mel `.npz` caches for all 8 IDs & 2 types |
+| **Phase 0: GPU Environment** | Completed | WSL2 Ubuntu (`CUDA 13.0`, NVIDIA RTX 2050 `4 GB` VRAM, `AMP FP16`) verified (`sunoguard-ml/reports/phase0_environment.md`) |
+| **Phase 1: DenseAE Baseline** | Completed | `DenseAutoencoder` (`per_machine_id`, seed `42`) trained across all 8 scopes (`AUC_arith = 0.9555`, `F1 = 0.8494`; `sunoguard-ml/docs/results/phase1_summary.md`) |
+| **Phase 2: Multi-Architecture Study** | Completed | `dense_ae` (`per_machine_type`: `0.9540`), `conv_ae` (`per_machine_id`: `0.9250`), `cnn_embedding` (`per_machine_type` Mahalanobis: `0.9397`) (`sunoguard-ml/docs/results/phase2_summary.md`) |
+| **Phase 3: Robustness & Multi-Seed** | Completed | Unified `classify_status()`, `clip_dc` normalization & `mean_std(1.5, 3.0)` (`AUC_arith = 0.9587`, `F1 = 0.8545`); **`4x–60x`** simulated phone drift reduction across seeds `42–44` |
+| **Phase 4: `v1.0.0` Release** | Completed | Selected 8 `dense_ae` `per_machine_id` bundles packaged in `sunoguard-ml/artifacts/release/v1.0.0/` (`18 MB`, `33/33` SHA-256 verified, `sunoguard-ml/docs/model_selection.md`) |
+| **Phase 5: FastAPI + DB Backend** | Completed | Preloaded ONNX FastAPI service (`backend/sunoguard_api/`), Alembic `0001`/`0002` (with SQLite `PRAGMA foreign_keys=ON` & `.env` URL support), warm p50 **`58.63 ms`** infer / **`219.62 ms`** E2E / **`16.60 rps`**, debounced alerts, calibration + rollback, Docker Compose |
+| **Phase 6: Real-Phone Tooling** | Completed (Tooling & Study) | Added `sunoguard ingest-phone`, `sunoguard evaluate-real`, `docs/real_phone_protocol.md`, `docs/calibration_ux.md`, and `fan/id_00` & `fan/id_04` study *(awaiting real user WAVs for field metrics)* |
+| **Phase 7: CI/CD & Hardening** | Completed (Prep & Tooling) | Added `.github/workflows/{ci,release}.yml`, `/metrics` + `/drift`, `scripts/build_release.py`, `scripts/estimate_zenodo_sizes.py`, per-type & cross-SNR configs *(large `valve`/`pump` downloads await user approval)* |
+| **Frontend Web Platform & Launcher** | Completed | React + TS + Vite UI connected end-to-end via `/api` proxy, OpenAPI codegen (`generated.ts`), WaveSurfer (abort-guarded) + 1024-pt STFT + real FFT + radial gauge, calibration wizard, optimistic alerts, `favicon.svg`, and one-click `start_sunoguard.bat` |
 
 ---
 
-## Verified Quality & Test Status
+## 3. ML Benchmark & Released `v1.0.0` Models
 
-- **ML & Backend Python (`sunoguard-ml/` & `backend/`):**
-  - `ruff check src tests scripts ../backend/sunoguard_api` — `0` errors
-  - `mypy src tests` (`53` files) & `mypy sunoguard_api` (`24` files) — `0` issues
-  - `pytest tests` — **`35 passed`** (end-to-end smoke, leakage checks, FastAPI + SQLAlchemy/Alembic, CORS production guard, calibration, alerts, drift, Phase 6/7)
-  - `sha256sum -c CHECKSUMS.sha256` (`v1.0.0`) — **`33/33 OK`**
-  - `python scripts/check_openapi_contract.py` — OpenAPI schema & `frontend/src/services/api/generated.ts` match
-- **Frontend (`frontend/`):**
-  - `npm run typecheck` (`tsc --noEmit`) — `0` errors
-  - `npm test` (Vitest + MSW) — **`12 passed`** (`2` files: error normalization, zero client `X-API-Key`, GET retries, Analyze `201`/`422`/`404`/`401`/`429`/`500`/network, Calibration Wizard)
-  - `npm run build` — `2,543` modules bundled cleanly with `0` API key secrets in `dist/`
-  - `npm run e2e` (Playwright Chrome against live FastAPI + Vite proxy) — **`1 passed`** on real held-out `fan/id_00` clips (`00000606.wav` -> `Healthy`, `00000000.wav` -> `Critical` + alert)
+### Model Comparison (`6 dB` MIMII `fan` + `slider`)
+| Scope (`6 dB`) | Model | Granularity | AUC (Arith) | AUC (Harm) | pAUC@0.1 | F1 @ Threshold | Phone Stress AUC Delta | Eval CPU Latency (ms / 10s) |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `fan/id_00` (Phase 1 Baseline) | `dense_ae` | `per_machine_id` | 0.8207 | 0.8207 | 0.6278 | 0.4389 | -0.1835 | 112.21 |
+| `fan` (all 4 IDs, Phase 1 Baseline) | `dense_ae` | `per_machine_id` | 0.9259 | 0.9206 | 0.7901 | 0.7246 | -0.1818 | 108.16 |
+| `slider` (all 4 IDs, Phase 1 Baseline) | `dense_ae` | `per_machine_id` | 0.9850 | 0.9848 | 0.9216 | 0.9742 | -0.1656 | 76.65 |
+| **`fan` (Phase 3 Final `clip_dc`)** | `dense_ae` | `per_machine_id` | **0.9315** | **0.9260** | **0.7979** | **0.7373** | **-0.1061** | 81.81 |
+| **`slider` (Phase 3 Final `clip_dc`)** | `dense_ae` | `per_machine_id` | **0.9858** | **0.9856** | **0.9254** | **0.9718** | **-0.1472** | 74.79 |
+| **`fan` + `slider` (`v1.0.0` Selected)** | `dense_ae` | `per_machine_id` | **0.9587** | **0.9549** | **0.8617** | **0.8545** | **-0.1266** | 78.30 |
+| `fan` + `slider` | `dense_ae` | `per_machine_type` | 0.9540 | 0.9474 | 0.8684 | 0.8026 | -0.3445 | 20.32 |
+| `fan` + `slider` | `conv_ae` | `per_machine_id` | 0.9250 | 0.9125 | 0.8028 | 0.6901 | -0.1402 | 106.24 |
+| `fan` + `slider` | `cnn_embedding` | `per_machine_type` | 0.9397 | 0.9313 | 0.8477 | 0.8282 | -0.3466 | 103.99 |
+
+### Released Scopes (`sunoguard-ml/artifacts/release/v1.0.0/`)
+| Scope (`6 dB`) | Clean AUC | Clean pAUC | Clean F1 (`ms15`) | Warn / Crit Thresholds | Std Phone AUC / Drift% | `val_normal` (`n_val`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `fan/id_00` | 0.8203 | 0.6008 | 0.4176 | 0.144669 / 0.173614 | 0.6477 / +82.57% | 101 *(weak clean AUC)* |
+| `fan/id_02` | 0.9888 | 0.9418 | 0.9614 | 0.178766 / 0.190798 | 0.9229 / +124.57% | 102 |
+| `fan/id_04` | 0.9253 | 0.6923 | 0.5812 | 0.153509 / 0.179175 | 0.8583 / +109.23% | 103 *(weak clean AUC)* |
+| `fan/id_06` | 0.9918 | 0.9568 | 0.9890 | 0.136357 / 0.156695 | 0.8730 / +111.98% | 102 |
+| `slider/id_00` | 1.0000 | 1.0000 | 0.9903 | 0.194052 / 0.244091 | 0.7505 / +165.99% | 107 |
+| `slider/id_02` | 0.9847 | 0.9202 | 0.9660 | 0.184581 / 0.229200 | 0.8549 / +141.24% | 107 |
+| `slider/id_04` | 0.9955 | 0.9765 | 0.9889 | 0.200787 / 0.252052 | 0.7948 / +237.05% | 53 *(small `n_val`)* |
+| `slider/id_06` | 0.9630 | 0.8051 | 0.9419 | 0.270632 / 0.354911 | 0.9542 / +156.02% | 53 *(small `n_val`)* |
 
 ---
 
-## Quick Start
+## 4. Connected Platform Features
 
-### Option A — Local Development (WSL2 Backend + Windows Frontend)
+### Backend (`backend/sunoguard_api/`)
+- Preloads `v1.0.0` ONNX bundles once during FastAPI `lifespan` startup with SHA-256 verification (`33/33` files).
+- Async SQLAlchemy 2.0 + Alembic (`0001_initial_schema`, `0002_calibration_and_alert_state`) supporting both PostgreSQL (`asyncpg`) and local SQLite (`aiosqlite` with `PRAGMA foreign_keys=ON`).
+- Endpoints: `/v1/health`, `/v1/ready`, `/metrics`, `/v1/models`, `/v1/machines*`, `/v1/machines/{id}/history`, `/v1/analyze`, `/v1/analyses*`, `/v1/alerts*`, `/v1/machines/{id}/calibration/{start,clips,finalize,rollback}`, `/v1/machines/{id}/drift`.
+- Production CORS validation (rejects wildcard `*` in `production`), `X-API-Key` validation, per-client sliding-window rate limiting, and typed audio rejection (`422` `CorruptAudioError`, `SilentAudioError`, `TooShortAudioError`; `413` > 15 MB; `415` unsupported format).
 
-**Terminal 1 — Start FastAPI Backend (uses `backend/.env` with local SQLite):**
+### Frontend (`frontend/`)
+- **Operator Console (`/login`, `/register`, `/dashboard`):** Split-screen session UI (`X-API-Key` injected server-side by `/api` proxy), KPI cards, Machine Health Overview donut chart, dual-axis performance trends, Recent Anomalies table, and Recent Activity feed.
+- **Machines & Calibration (`/machines`, `/machines/:id`):** Registry restricted to supported `v1.0.0` categories (`fan`/`slider`, `id_00/02/04/06`; `valve`/`pump` marked unsupported), scope caution badges, rolling `/drift` alerts with re-calibrate CTA, and 3–5 minute healthy calibration wizard (explicit healthy-only confirmation, before/after thresholds diff, and rollback).
+- **Sound Analysis Lab (`/analysis`):** Real microphone recording (`MediaRecorder` -> 16 kHz mono PCM WAV) and client-validated `.wav` upload (`<= 15 MB`, `>= 0.5 s`, `<= 120 s`, non-silence), upload progress + cancel, `WaveSurfer.js` waveform, Hann-windowed 1024-pt STFT spectrogram `<canvas>`, real FFT frequency spectrum, radial `CircularScoreGauge`, and per-frame reconstruction MSE chart.
+- **History, Reports, Alerts & Diagnostics (`/history`, `/reports`, `/alerts`, `/models`, `/settings`):** Local-timezone history, printable JSON/PDF reports separating Anomaly MSE Score from `0–100` Health Index, optimistic alert acknowledgment with rollback, `/v1/models` weak-scope disclosures, and `/v1/health` + `/v1/ready` status indicator.
+
+---
+
+## 5. Quick Start
+
+### Option A — One-Click Windows Launcher (Recommended)
+Double-click **`start_sunoguard.bat`** in the main directory (or run `.\start_sunoguard.bat` in PowerShell). It automatically initializes `.env` files, runs Alembic migrations on SQLite inside WSL2, starts FastAPI (`:8000`) and Vite (`:5173`) simultaneously, and opens `http://localhost:5173`.
+
+### Option B — Manual Local Development
+**Terminal 1 — FastAPI Backend (WSL2 `~/.venvs/sunoguard`):**
 ```powershell
 wsl bash -c "cd '/mnt/c/Users/krish/OneDrive/Attachments/Desktop/Final project/backend' && source ~/.venvs/sunoguard/bin/activate && cp -n .env.example .env && alembic -c alembic.ini upgrade head && uvicorn sunoguard_api.main:get_app --factory --host 127.0.0.1 --port 8000"
 ```
 
-**Terminal 2 — Start React Frontend (`http://localhost:5173`):**
+**Terminal 2 — React Frontend (`http://localhost:5173`):**
 ```powershell
 cd "C:\Users\krish\OneDrive\Attachments\Desktop\Final project\frontend"
 Copy-Item .env.example .env
@@ -87,19 +122,29 @@ npm install
 npm run dev
 ```
 
-### Option B — Full-Stack Docker Compose (PostgreSQL + FastAPI + Nginx Frontend)
+### Option C — Docker Compose Full Stack (PostgreSQL + FastAPI + Nginx Proxy)
 ```bash
 cd backend
-cp .env.example .env   # Set strong POSTGRES_PASSWORD and SUNOGUARD_API_KEYS for non-dev use
+cp .env.example .env   # Set strong POSTGRES_PASSWORD and SUNOGUARD_API_KEYS before non-dev deployment
 docker compose up --build
 ```
-- Web UI + `/api` proxy: `http://localhost:3000`
-- Direct FastAPI docs: `http://localhost:8000/docs`
+- Web Frontend + `/api` proxy: `http://localhost:3000`
+- Direct FastAPI OpenAPI docs: `http://localhost:8000/docs`
 
 ---
 
-## Supported Scope & Operational Notes
-- **Supported `v1.0.0` Scopes:** `fan` and `slider` (`id_00`, `id_02`, `id_04`, `id_06`) at `6 dB` SNR. `valve` and `pump` are disabled in machine creation until trained & released.
-- **Disclosed Scope Caveats:** `fan/id_00` (`AUC ~0.82`) and `fan/id_04` have lower clean separability; `slider/id_04` and `slider/id_06` have small validation sets (`n_val = 53`).
-- **On-Site Calibration:** Smartphone mics and room acoustics shift baseline anomaly scores. Record **3–5 minutes (`>= 180 s`)** of verified healthy operation under **Machine Detail → Machine Settings & Calibration** before relying on production alerts.
-- **Documentation Index:** See [sunoguard-ml/README.md](sunoguard-ml/README.md), [backend/README.md](backend/README.md), [frontend/README.md](frontend/README.md), and [sunoguard-ml/docs/frontend_integration.md](sunoguard-ml/docs/frontend_integration.md).
+## 6. Verification & Developer Commands
+
+- **ML & Backend (`sunoguard-ml/`):**
+  - `make lint` (`ruff check src tests`), `make typecheck` (`53` ML + `24` API files), `make test` (`35` pytest tests), `make api-test` (`5` API tests)
+  - `make gen-api` & `make contract-check` (syncs `backend/openapi.json` and `frontend/src/services/api/generated.ts`)
+- **Frontend (`frontend/`):**
+  - `npm run typecheck` (`tsc --noEmit`: `0` errors), `npm test` (`12/12` Vitest + MSW passed), `npm run build` (`vite build`: `2,543` modules, `0` secrets in `dist/`), `npm run e2e` (Playwright real-clip E2E on held-out `fan/id_00` WAVs: `1 passed`)
+
+---
+
+## 7. Dataset Attribution & Known Limitations
+- **MIMII Dataset Attribution:** Hitachi, Ltd., Zenodo Record `3384388`, licensed under **CC BY-SA 4.0**.
+- **Scope:** Only `6 dB` `fan` and `slider` (`id_00/02/04/06`) are released in `v1.0.0`; `valve` and `pump` require Phase 7 training before inference.
+- **On-Site Calibration Required:** Smartphone microphones and room acoustics shift baseline anomaly scores. Record **3–5 minutes (`>= 180 s`)** of verified healthy sound under **Machine Detail → Machine Settings & Calibration** before relying on production alerts.
+- **Further Docs:** See [sunoguard-ml/docs/frontend_integration.md](sunoguard-ml/docs/frontend_integration.md), [sunoguard-ml/docs/api_contract_notes.md](sunoguard-ml/docs/api_contract_notes.md), [sunoguard-ml/docs/calibration_ux.md](sunoguard-ml/docs/calibration_ux.md), and [sunoguard-ml/CHANGELOG.md](sunoguard-ml/CHANGELOG.md).

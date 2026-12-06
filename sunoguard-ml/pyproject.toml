@@ -6,7 +6,6 @@ build-backend = "setuptools.build_meta"
 name = "sunoguard"
 version = "0.1.0"
 description = "SunoGuard AI - Unsupervised Machine-Sound Health Monitoring ML Pipeline"
-readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
 dependencies = [
