@@ -2,7 +2,7 @@
 
 ## Phase Checklist
 - [x] **Phase 0:** Baseline Freeze & Audit (`2026-12-17`)
-- [ ] **Phase 1:** Clean-Machine Install & Docker Verification
+- [ ] **Phase 1:** Clean-Machine Install & Docker Verification *(Option A/B fixed & verified; Option C blocked on Docker install)*
 - [ ] **Phase 2:** Backend Test Hardening
 - [ ] **Phase 3:** Frontend Test Hardening
 - [ ] **Phase 4:** Real-Phone Study
@@ -45,3 +45,20 @@ Scanned source, config, script, and doc files (excluding `node_modules/`, `dist/
 2. `README.md:125` — `C:\Users\krish\OneDrive\Attachments\Desktop\Final project\frontend`
 
 *(Will be replaced with `<PROJECT_ROOT>` / relative paths in Phase 1.)*
+
+---
+
+## 2026-12-17 — Phase 1: Clean-Machine Install & Docker Verification (`NEEDS-USER-INPUT`)
+
+### Issues Hit in Fresh-Clone Audit & Fixes Applied
+1. **Hardcoded local paths in `README.md:120,125`:** Replaced `/mnt/c/Users/krish/...` and `C:\Users\krish\...` with `<PROJECT_ROOT>` / relative paths (`backend`, `frontend`).
+2. **Gitignored model artifacts (`sunoguard-ml/artifacts/`):** Fresh clone had no `sunoguard-ml/artifacts/release/v1.0.0/`, causing backend startup to fail with `FileNotFoundError: Missing release checksum manifest`. Documented *Obtaining Model Artifacts* (release bundle or build-from-source + `sha256sum -c CHECKSUMS.sha256`) and fixed `.gitignore` (`sunoguard-ml/artifacts/*` so `.gitkeep` is tracked).
+3. **`wsl_setup.sh` & `backend/pyproject.toml` missing `sunoguard_api` and `aiosqlite`:** Added `aiosqlite>=0.20.0` to `backend/pyproject.toml`, updated `sunoguard-ml/scripts/wsl_setup.sh` to install `backend/` editable (`pip install -e "${REPO_DIR}/backend"`), and verified imports.
+4. **`start_sunoguard.bat` pre-flight gaps:** Added explicit checks for `sunoguard-ml\artifacts\release\v1.0.0\CHECKSUMS.sha256` and WSL2 `~/.venvs/sunoguard/bin/activate` with clear setup instructions if missing.
+5. **Option B PostgreSQL default in `.env.example`:** Updated `README.md` Option B command to configure SQLite (`sqlite+aiosqlite:///./sunoguard_local.db`) cleanly when PostgreSQL is not running locally, and added a **Troubleshooting** section.
+6. **Option C (`docker compose up --build`):** **BLOCKED** — `docker` is not installed on Windows or WSL2 (`docker: command not found`). Static inspection of `backend/docker-compose.yml`, `backend/Dockerfile.api`, `frontend/Dockerfile`, and `frontend/nginx.conf.template` confirms `pg_isready` + `api` (`/v1/ready`) + `frontend` (`:3000`, `/api/` -> `X-API-Key` injection) wiring is present, pending live execution once Docker is available or skipped by user.
+
+### Fresh-Clone Verification Results
+- **Frontend clean install (`%TEMP%\sg-fe-test`, no `node_modules`/`.env`):** `npm ci` (`330 packages`), `npm run typecheck` (`0 errors`), `npm test` (`12 passed` across `2` files), `npm run build` (`2543 modules`, `dist/` built) — **PASS**.
+- **Backend fresh-clone Option B (`/tmp/sunoguard-fresh-clone` + `v1.0.0` bundle):** `sha256sum -c CHECKSUMS.sha256` (`33` OK), `alembic -c alembic.ini upgrade head` (`0001` -> `0002`), `GET /v1/health` (`{"status":"ok","app_version":"1.0.0"}`), `GET /v1/ready` (`{"status":"ready","models_loaded":8,"release_version":"1.0.0","db_reachable":true,"checksums_verified_count":33}`) — **PASS**.
+- **Hardcoded path scan (`git grep`):** `0` hits in tracked non-artifact files.

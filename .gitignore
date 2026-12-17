@@ -22,7 +22,7 @@ sunoguard-ml/data/raw/
 sunoguard-ml/data/cache/
 sunoguard-ml/data/manifests/
 sunoguard-ml/data/splits/
-sunoguard-ml/artifacts/
+sunoguard-ml/artifacts/*
 !sunoguard-ml/artifacts/.gitkeep
 sunoguard-ml/reports/*.png
 sunoguard-ml/reports/**/*.png

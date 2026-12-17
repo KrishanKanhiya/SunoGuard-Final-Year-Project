@@ -30,8 +30,23 @@ if errorlevel 1 goto :npm_failed
 popd
 
 :resolve_wsl
+if not exist "%ROOT_DIR%\sunoguard-ml\artifacts\release\v1.0.0\CHECKSUMS.sha256" (
+    echo [Error] Missing released model artifacts at sunoguard-ml\artifacts\release\v1.0.0\.
+    echo         Download/copy the v1.0.0 release bundle or see README.md "Obtaining Model Artifacts".
+    pause
+    exit /b 1
+)
+
 for /f "delims=" %%I in ('wsl wslpath -a "%ROOT_DIR%"') do set "WSL_ROOT=%%I"
 if "%WSL_ROOT%"=="" goto :wsl_failed
+
+wsl bash -lc "test -f ~/.venvs/sunoguard/bin/activate" >nul 2>&1
+if errorlevel 1 (
+    echo [Error] WSL2 Python venv ~/.venvs/sunoguard was not found.
+    echo         Run: wsl bash -lc "cd '%WSL_ROOT%' && bash sunoguard-ml/scripts/wsl_setup.sh"
+    pause
+    exit /b 1
+)
 
 echo [1/3] Launching FastAPI backend (Alembic + Uvicorn on :8000)...
 start "SunoGuard Backend (:8000)" cmd /k wsl bash -c "cd '%WSL_ROOT%/backend' && source ~/.venvs/sunoguard/bin/activate && alembic -c alembic.ini upgrade head && uvicorn sunoguard_api.main:get_app --factory --host 127.0.0.1 --port 8000"

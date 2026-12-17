@@ -105,8 +105,25 @@ Browser (frontend/ :5173 dev or :3000 Docker)
 
 ## 5. Quick Start
 
+### Prerequisite: Obtaining Model Artifacts (`sunoguard-ml/artifacts/release/v1.0.0/`)
+`sunoguard-ml/artifacts/` is gitignored because it holds binary ONNX/TorchScript weights (`~18 MB` for `v1.0.0`). Before running Options A, B, or C on a fresh clone:
+
+1. **Option 1 — Release Bundle (Recommended):** Download the `v1.0.0` release archive (or copy `sunoguard-ml/artifacts/release/v1.0.0/`) into `sunoguard-ml/artifacts/release/v1.0.0/`.
+2. **Option 2 — Build from Source (requires MIMII `6 dB` `fan` + `slider` dataset):**
+   ```bash
+   cd sunoguard-ml
+   source ~/.venvs/sunoguard/bin/activate
+   make download CONFIG=configs/fan_slider_6db.yaml
+   make fan-slider-prep
+   make fan-slider-train
+   ```
+3. **Verify Release Checksums (mandatory — must report `33/33` OK):**
+   ```bash
+   (cd sunoguard-ml/artifacts/release/v1.0.0 && sha256sum -c CHECKSUMS.sha256)
+   ```
+
 ### Option A — One-Click Windows Launcher (Recommended)
-Double-click **`start_sunoguard.bat`** in the main directory (or run `.\start_sunoguard.bat` in PowerShell). It automatically initializes `.env` files, runs Alembic migrations on SQLite inside WSL2, starts FastAPI (`:8000`) and Vite (`:5173`) simultaneously, and opens `http://localhost:5173`.
+Double-click **`start_sunoguard.bat`** in the main directory (or run `.\start_sunoguard.bat` in PowerShell). It checks for the `v1.0.0` release bundle and WSL2 `~/.venvs/sunoguard`, initializes `.env` files (configured for local SQLite), runs Alembic migrations inside WSL2, starts FastAPI (`:8000`) and Vite (`:5173`) simultaneously, and opens `http://localhost:5173`.
 
 ### Option B — Manual Local Development
 **First-time ML/API Environment Setup (WSL2 Ubuntu):**
@@ -116,19 +133,20 @@ bash sunoguard-ml/scripts/wsl_setup.sh
 
 **Terminal 1 — FastAPI Backend (WSL2 `~/.venvs/sunoguard`):**
 ```powershell
-# If PostgreSQL is not running locally, set SUNOGUARD_DATABASE_URL=sqlite+aiosqlite:///./sunoguard_local.db in backend/.env
-wsl bash -c "cd '/mnt/c/Users/krish/OneDrive/Attachments/Desktop/Final project/backend' && source ~/.venvs/sunoguard/bin/activate && cp -n .env.example .env && alembic -c alembic.ini upgrade head && uvicorn sunoguard_api.main:get_app --factory --host 127.0.0.1 --port 8000"
+# Run from <PROJECT_ROOT> (uses local SQLite if PostgreSQL is not running)
+wsl bash -c "cd backend && source ~/.venvs/sunoguard/bin/activate && ([ -f .env ] || cp .env.example .env); sed -i 's|postgresql+asyncpg://sunoguard:sunoguard@localhost:5432/sunoguard|sqlite+aiosqlite:///./sunoguard_local.db|' .env; alembic -c alembic.ini upgrade head && uvicorn sunoguard_api.main:get_app --factory --host 127.0.0.1 --port 8000"
 ```
 
 **Terminal 2 — React Frontend (`http://localhost:5173`):**
 ```powershell
-cd "C:\Users\krish\OneDrive\Attachments\Desktop\Final project\frontend"
+cd frontend
 Copy-Item .env.example .env
 npm install
 npm run dev
 ```
 
 ### Option C — Docker Compose Full Stack (PostgreSQL + FastAPI + Nginx Proxy)
+> Requires Docker Engine / Docker Desktop with `docker compose`.
 ```bash
 cd backend
 cp .env.example .env   # Set strong POSTGRES_PASSWORD and SUNOGUARD_API_KEYS before non-dev deployment
@@ -136,6 +154,13 @@ docker compose up --build
 ```
 - Web Frontend + `/api` proxy: `http://localhost:3000`
 - Direct FastAPI OpenAPI docs: `http://localhost:8000/docs`
+
+### Troubleshooting
+- **`FileNotFoundError: Missing release checksum manifest` on backend startup:** `sunoguard-ml/artifacts/` is gitignored. Follow *Obtaining Model Artifacts* above and verify `33/33` checksums before starting FastAPI or Docker Compose.
+- **`ModuleNotFoundError: No module named 'sunoguard_api'` or `'aiosqlite'`:** Re-run `bash sunoguard-ml/scripts/wsl_setup.sh` (which installs both `sunoguard-ml[dev]` and `backend/` editable packages, plus `aiosqlite` for SQLite dev).
+- **`ConnectionRefusedError` / asyncpg error on `alembic upgrade head`:** `backend/.env.example` defaults to `postgresql+asyncpg://...`. Either start PostgreSQL or set `SUNOGUARD_DATABASE_URL=sqlite+aiosqlite:///./sunoguard_local.db` in `backend/.env`.
+- **`docker: command not found` on Option C:** Install Docker Desktop (Windows with WSL2 backend) or Docker Engine (`docker compose` plugin) before running `docker compose up --build`.
+- **Windows `git clone` MSYS `NtCreateDirectoryObject` error in sandboxed/restricted shells:** Run `git clone` from a standard PowerShell/Terminal or inside WSL2.
 
 ---
 
