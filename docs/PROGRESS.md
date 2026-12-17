@@ -11,7 +11,7 @@
 - [ ] **Phase 7:** Optional Extensions *(Skipped by user — deferred)*
 - [x] **Phase 8:** Documentation & Compliance (`2026-12-17`, `LICENSE`, `NOTICE`, `MODEL_CARD.md`, Mermaid/API/Calibration/Limitations in `README.md`)
 - [x] **Phase 9:** Release Freeze (`2026-12-17`, `requirements.lock.txt`, `CHANGELOG.md`, `v1.0.0-final` tag, backup archive; remote GitHub CI awaits push)
-- [ ] **Phase 10:** Academic Deliverables
+- [x] **Phase 10:** Academic Deliverables (`2026-12-17`, report draft, 12-slide outline, 4-min demo script + backup plan)
 
 ---
 
@@ -169,3 +169,11 @@ Scanned source, config, script, and doc files (excluding `node_modules/`, `dist/
 - Updated `sunoguard-ml/CHANGELOG.md` with `[1.0.0-final] - 2026-12-17`.
 - Created annotated git tag `v1.0.0-final` and backup archive `backups/sunoguard-v1.0.0-final-backup.tar.gz` (source + `v1.0.0` bundle + checksums + docs).
 - Full local gate: `make lint` (`0` errors), `make typecheck` (`54` files, `0` issues), `make contract-check` (`OK`), `pytest tests` (`43 passed`, `91.99%` `sunoguard_api` coverage), `frontend` (`20/20` Vitest + `npm run build` `0` secrets).
+
+---
+
+## 2026-12-17 — Phase 10: Academic Deliverables (`DONE`)
+
+### What Was Added
+- `docs/academic/project_report_draft.md`: Full project report outline and draft sections using only verified metrics (`_TBD_` for pending real-phone WAVs).
+- `docs/academic/slides_and_demo_script.md`: 12-slide presentation outline, 4-minute live demo script, and mic/video backup plan.
