@@ -1,6 +1,6 @@
 # SunoGuard AI — Intelligent Acoustic Machine Monitoring Platform
 
-> **Listen to Machines. Detect Problems Early.**
+> **Listen to Machines. Detect Problems Early.** · *Last Updated: 2026-12-17*
 
 SunoGuard AI is an end-to-end, unsupervised machine-sound anomaly detection and predictive maintenance platform. Models are trained exclusively on normal operating audio with **PyTorch + Librosa**, served via a **FastAPI + PostgreSQL/SQLite** backend (`backend/`), and operated through a reverse-proxied **React + TypeScript** industrial web console (`frontend/`).
 
@@ -109,8 +109,14 @@ Browser (frontend/ :5173 dev or :3000 Docker)
 Double-click **`start_sunoguard.bat`** in the main directory (or run `.\start_sunoguard.bat` in PowerShell). It automatically initializes `.env` files, runs Alembic migrations on SQLite inside WSL2, starts FastAPI (`:8000`) and Vite (`:5173`) simultaneously, and opens `http://localhost:5173`.
 
 ### Option B — Manual Local Development
+**First-time ML/API Environment Setup (WSL2 Ubuntu):**
+```bash
+bash sunoguard-ml/scripts/wsl_setup.sh
+```
+
 **Terminal 1 — FastAPI Backend (WSL2 `~/.venvs/sunoguard`):**
 ```powershell
+# If PostgreSQL is not running locally, set SUNOGUARD_DATABASE_URL=sqlite+aiosqlite:///./sunoguard_local.db in backend/.env
 wsl bash -c "cd '/mnt/c/Users/krish/OneDrive/Attachments/Desktop/Final project/backend' && source ~/.venvs/sunoguard/bin/activate && cp -n .env.example .env && alembic -c alembic.ini upgrade head && uvicorn sunoguard_api.main:get_app --factory --host 127.0.0.1 --port 8000"
 ```
 
