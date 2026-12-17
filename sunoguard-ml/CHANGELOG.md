@@ -2,6 +2,14 @@
 
 All notable changes to `sunoguard-ml` are documented in this file.
 
+## [1.0.0-final] - 2026-12-17
+
+### Release Hardening & Freeze (Phases 0–9)
+- **Clean-Machine Setup & Launcher:** Removed hardcoded local paths from root `README.md`, added `aiosqlite` to `../backend/pyproject.toml`, updated `scripts/wsl_setup.sh` to install `../backend`, added pre-flight checks in `../start_sunoguard.bat`, and documented `v1.0.0` artifact acquisition + `CHECKSUMS.sha256` verification.
+- **Backend & Frontend Test Hardening:** Added `tests/test_api_hardening.py` (`13` API tests total, **`91.40%`** `sunoguard_api` coverage, `>= 80%` CI gate) and `../frontend/src/tests/hardeningFlows.test.tsx` (`20/20` Vitest + MSW tests), expanded Playwright E2E to 4 held-out clips across `fan/id_00` and `slider/id_00` with responsive + `@axe-core/playwright` accessibility checks (fixing WCAG AA `--text-muted` contrast and `<select>` `aria-label`s).
+- **Real-Phone Tooling & Load Benchmark:** Finalized [docs/real_phone_protocol.md](docs/real_phone_protocol.md), added `scripts/validate_phone_metadata.py` and [docs/results/real_phone_summary.md](docs/results/real_phone_summary.md), and recorded local SQLite load metrics in [docs/results/load_test.md](docs/results/load_test.md) (`13.17 rps`, `437.17 ms` E2E p95).
+- **Security, Compliance & Freeze:** Added root `../SECURITY.md`, `../LICENSE` (MIT), `../NOTICE` (MIMII CC BY-SA 4.0 + share-alike notes), `../MODEL_CARD.md`, `../frontend/nginx.tls.conf.example`, `../backend/scripts/cleanup_uploads.py`, `../requirements.lock.txt`, and root `../.github/workflows/ci.yml`.
+
 ## [Unreleased]
 
 ### Phase 5 — FastAPI + PostgreSQL Backend & Calibration Overlay API

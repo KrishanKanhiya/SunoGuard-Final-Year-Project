@@ -10,7 +10,7 @@
 - [x] **Phase 6:** Security, Privacy & Auth Honesty (`2026-12-17`, `SECURITY.md`, TLS example, retention cleanup, path-traversal test)
 - [ ] **Phase 7:** Optional Extensions *(Skipped by user — deferred)*
 - [x] **Phase 8:** Documentation & Compliance (`2026-12-17`, `LICENSE`, `NOTICE`, `MODEL_CARD.md`, Mermaid/API/Calibration/Limitations in `README.md`)
-- [ ] **Phase 9:** Release Freeze
+- [x] **Phase 9:** Release Freeze (`2026-12-17`, `requirements.lock.txt`, `CHANGELOG.md`, `v1.0.0-final` tag, backup archive; remote GitHub CI awaits push)
 - [ ] **Phase 10:** Academic Deliverables
 
 ---
@@ -157,3 +157,15 @@ Scanned source, config, script, and doc files (excluding `node_modules/`, `dist/
 - Created `LICENSE` (MIT) and `NOTICE` (MIMII CC BY-SA 4.0 attribution, non-legal-advice share-alike implications for audio/weights, and supervisor confirmation checklist).
 - Created `MODEL_CARD.md` with verified `v1.0.0` metrics, per-scope weaknesses, simulated phone drift (`+82.57%` to `+237.05%`), mandatory calibration requirement, out-of-scope uses, and ethical notes.
 - Updated `README.md` with a Mermaid runtime architecture diagram, `backend/openapi.json` API reference pointer, `calibration_ux.md` calibration guide, verified Phase 2–6 status table, and honest **Limitations & Future Work**.
+
+---
+
+## 2026-12-17 — Phase 9: Release Freeze (`DONE` locally; remote CI awaits push)
+
+### What Was Added & Verified
+- Pinned Python dependencies in `requirements.lock.txt` (`161` packages) alongside `frontend/package-lock.json`.
+- Added root `.github/workflows/ci.yml` for monorepo CI (`ml-and-backend` + `frontend-and-contract`).
+- Verified `scripts/build_release.py` cleanly into `/tmp/sg_release_check/v1.0.1-rc1` (`33` checksums OK, temp folder deleted) while keeping `v1.0.0` immutable (`33/33` SHA-256 OK).
+- Updated `sunoguard-ml/CHANGELOG.md` with `[1.0.0-final] - 2026-12-17`.
+- Created annotated git tag `v1.0.0-final` and backup archive `backups/sunoguard-v1.0.0-final-backup.tar.gz` (source + `v1.0.0` bundle + checksums + docs).
+- Full local gate: `make lint` (`0` errors), `make typecheck` (`54` files, `0` issues), `make contract-check` (`OK`), `pytest tests` (`43 passed`, `91.99%` `sunoguard_api` coverage), `frontend` (`20/20` Vitest + `npm run build` `0` secrets).
