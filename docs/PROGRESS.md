@@ -7,7 +7,7 @@
 - [x] **Phase 3:** Frontend Test Hardening (`2026-12-17`, `20/20` Vitest + `2/2` Playwright + `0` secrets)
 - [ ] **Phase 4:** Real-Phone Study *(Tooling & template ready; awaiting user's real WAVs)*
 - [ ] **Phase 5:** Load & Soak Test (PostgreSQL) *(SQLite load test verified: 13.17 rps, 437.17 ms p95; PostgreSQL 30-60 min soak blocked on Docker/PostgreSQL)*
-- [ ] **Phase 6:** Security, Privacy & Auth Honesty
+- [x] **Phase 6:** Security, Privacy & Auth Honesty (`2026-12-17`, `SECURITY.md`, TLS example, retention cleanup, path-traversal test)
 - [ ] **Phase 7:** Optional Extensions
 - [ ] **Phase 8:** Documentation & Compliance
 - [ ] **Phase 9:** Release Freeze
@@ -135,3 +135,16 @@ Scanned source, config, script, and doc files (excluding `node_modules/`, `dist/
   - `e2e_p50_ms`: **275.92 ms**, `e2e_p95_ms`: **437.17 ms**, `e2e_mean_ms`: **288.10 ms**
 - Saved to `sunoguard-ml/docs/results/load_test.md`.
 - **Blocked:** `pg_isready` / `docker` not installed (`command not found`), so the 30–60 minute PostgreSQL soak test remains unexecuted.
+
+---
+
+## 2026-12-17 — Phase 6: Security, Privacy & Auth Honesty (`DONE`)
+
+### What Was Added & Verified
+- Created `SECURITY.md` documenting:
+  - Honest Login/Register UI session vs shared server-side `X-API-Key` proxy auth + minimal JWT upgrade path.
+  - HTTPS / LAN smartphone microphone guidance + `frontend/nginx.tls.conf.example`.
+  - Audio/DB storage locations, `DELETE /v1/machines/{id}` cascade, and `backend/scripts/cleanup_uploads.py` age-based retention script.
+  - Verified security checks (`413`, `422`, `415`, path traversal, production CORS wildcard rejection, `0` secrets in `dist/`, `npm audit --omit=dev` = `0 vulnerabilities`, `pip-audit` advisory in CI / not installed locally).
+- Added path-traversal upload test (`../../etc/evil.wav` -> sanitized UUID inside `upload_dir`) to `sunoguard-ml/tests/test_api_hardening.py`.
+- Updated `README.md` with plain auth-honesty note and link to `SECURITY.md`.

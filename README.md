@@ -37,7 +37,7 @@ Browser (frontend/ :5173 dev or :3000 Docker)
          └──> FastAPI (backend/ :8000) + SQLite / PostgreSQL (Alembic 0001/0002)
                 └──> Preloaded v1.0.0 ONNX Models (sunoguard-ml/artifacts/release/v1.0.0/)
 ```
-- **Zero browser secrets:** `X-API-Key` is never bundled into frontend JavaScript (`0` secret matches in `frontend/dist/`).
+- **Zero browser secrets:** `X-API-Key` is never bundled into frontend JavaScript (`0` secret matches in `frontend/dist/`). Login/Register screens manage a local operator session for audit attribution (`acknowledged_by`), while API auth uses the single shared `X-API-Key` injected server-side by `/api` (see [SECURITY.md](SECURITY.md) for the multi-user JWT upgrade path, TLS/LAN mic setup, and WAV retention cleanup).
 
 ---
 

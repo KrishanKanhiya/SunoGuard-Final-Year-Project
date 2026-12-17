@@ -1,0 +1,36 @@
+# Example Nginx TLS server block for LAN / smartphone microphone testing
+# Browsers require HTTPS (or localhost) for navigator.mediaDevices.getUserMedia().
+# Generate a demo self-signed certificate:
+#   openssl req -x509 -nodes -days 30 -newkey rsa:2048 \
+#     -keyout /etc/nginx/certs/sunoguard.key \
+#     -out /etc/nginx/certs/sunoguard.crt \
+#     -subj "/CN=sunoguard.local"
+
+server {
+    listen 443 ssl;
+    server_name _;
+
+    ssl_certificate     /etc/nginx/certs/sunoguard.crt;
+    ssl_certificate_key /etc/nginx/certs/sunoguard.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    root /usr/share/nginx/html;
+    index index.html;
+    client_max_body_size 20m;
+
+    location /api/ {
+        proxy_pass ${SUNOGUARD_API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-API-Key "${SUNOGUARD_API_KEY}";
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

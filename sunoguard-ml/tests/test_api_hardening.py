@@ -167,6 +167,19 @@ async def test_typed_audio_errors_and_15mb_payload_limit(tmp_path: Path) -> None
         )
         assert r_big.status_code == 413
 
+        # Path traversal filename -> sanitized to UUID inside upload_dir
+        r_trav = await client.post(
+            "/v1/analyze",
+            headers=headers,
+            data={"machine_id": mid},
+            files={"file": ("../../etc/evil.wav", _make_wav_bytes(1.0), "audio/wav")},
+        )
+        assert r_trav.status_code == 201
+        saved_files = list(settings.upload_dir.rglob("*.wav"))
+        assert len(saved_files) == 1
+        assert saved_files[0].parent.resolve() == settings.upload_dir.resolve()
+        assert "evil" not in saved_files[0].name
+
 
 @pytest.mark.anyio
 async def test_unsupported_categories_and_sqlite_foreign_keys_enforced(tmp_path: Path) -> None:
