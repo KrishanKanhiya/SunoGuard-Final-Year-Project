@@ -6,7 +6,7 @@
 - [x] **Phase 2:** Backend Test Hardening (`2026-12-17`, `91.40%` coverage, 3/3 runs pass)
 - [x] **Phase 3:** Frontend Test Hardening (`2026-12-17`, `20/20` Vitest + `2/2` Playwright + `0` secrets)
 - [ ] **Phase 4:** Real-Phone Study *(Tooling & template ready; awaiting user's real WAVs)*
-- [ ] **Phase 5:** Load & Soak Test (PostgreSQL)
+- [ ] **Phase 5:** Load & Soak Test (PostgreSQL) *(SQLite load test verified: 13.17 rps, 437.17 ms p95; PostgreSQL 30-60 min soak blocked on Docker/PostgreSQL)*
 - [ ] **Phase 6:** Security, Privacy & Auth Honesty
 - [ ] **Phase 7:** Optional Extensions
 - [ ] **Phase 8:** Documentation & Compliance
@@ -123,3 +123,15 @@ Scanned source, config, script, and doc files (excluding `node_modules/`, `dist/
 - `sunoguard ingest-phone`: **PASS** (`Ingested 23 valid clips (0 rejected)`)
 - `sunoguard evaluate-real`: **PASS** (`Evaluated 1 unit(s) -> real_eval.json & real_eval.md`)
 - `ruff check scripts/validate_phone_metadata.py`: **PASS** (`All checks passed!`)
+
+---
+
+## 2026-12-17 — Phase 5: Load & Soak Test (`BLOCKED` on PostgreSQL/Docker; SQLite Verified)
+
+### Verification
+- `python scripts/load_test_api.py` (`30` requests, concurrency `4`, `real_heldout:00000606.wav`, SQLite):
+  - `throughput_rps`: **13.17 rps** (`0` errors, `32` persisted analyses)
+  - `inference_p50_ms`: **79.65 ms**, `inference_p95_ms`: **201.64 ms**
+  - `e2e_p50_ms`: **275.92 ms**, `e2e_p95_ms`: **437.17 ms**, `e2e_mean_ms`: **288.10 ms**
+- Saved to `sunoguard-ml/docs/results/load_test.md`.
+- **Blocked:** `pg_isready` / `docker` not installed (`command not found`), so the 30–60 minute PostgreSQL soak test remains unexecuted.
