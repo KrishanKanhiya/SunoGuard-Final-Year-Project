@@ -31,11 +31,12 @@ SunoGuard-Final-Year-Project/
 ```
 
 ### Runtime Request & Auth Flow
-```text
-Browser (frontend/ :5173 dev or :3000 Docker)
-  └──> /api/* Reverse Proxy (Vite in dev, Nginx in Docker — injects X-API-Key server-side)
-         └──> FastAPI (backend/ :8000) + SQLite / PostgreSQL (Alembic 0001/0002)
-                └──> Preloaded v1.0.0 ONNX Models (sunoguard-ml/artifacts/release/v1.0.0/)
+```mermaid
+flowchart LR
+  Browser["Browser UI (React 19 + TS)<br/>:5173 dev / :3000 Docker"] -->|"Multipart WAV / JSON<br/>(/api/*, no browser secrets)"| Proxy["/api Reverse Proxy<br/>(Vite Dev or Nginx + TLS)<br/>Injects X-API-Key"]
+  Proxy -->|"HTTP + X-API-Key"| API["FastAPI Backend (:8000)<br/>Rate Limit + Audio Validation"]
+  API -->|"Async SQLAlchemy 2.0<br/>Alembic 0001/0002"| DB["PostgreSQL 16 / SQLite<br/>(PRAGMA foreign_keys=ON)"]
+  API -->|"Preloaded Lifespan<br/>33/33 SHA-256"| ONNX["ONNX Runtime v1.0.0<br/>8 DenseAE Bundles"]
 ```
 - **Zero browser secrets:** `X-API-Key` is never bundled into frontend JavaScript (`0` secret matches in `frontend/dist/`). Login/Register screens manage a local operator session for audit attribution (`acknowledged_by`), while API auth uses the single shared `X-API-Key` injected server-side by `/api` (see [SECURITY.md](SECURITY.md) for the multi-user JWT upgrade path, TLS/LAN mic setup, and WAV retention cleanup).
 
@@ -51,10 +52,9 @@ Browser (frontend/ :5173 dev or :3000 Docker)
 | **Phase 2: Multi-Architecture Study** | Completed | `dense_ae` (`per_machine_type`: `0.9540`), `conv_ae` (`per_machine_id`: `0.9250`), `cnn_embedding` (`per_machine_type` Mahalanobis: `0.9397`) (`sunoguard-ml/docs/results/phase2_summary.md`) |
 | **Phase 3: Robustness & Multi-Seed** | Completed | Unified `classify_status()`, `clip_dc` normalization & `mean_std(1.5, 3.0)` (`AUC_arith = 0.9587`, `F1 = 0.8545`); **`4x–60x`** simulated phone drift reduction across seeds `42–44` |
 | **Phase 4: `v1.0.0` Release** | Completed | Selected 8 `dense_ae` `per_machine_id` bundles packaged in `sunoguard-ml/artifacts/release/v1.0.0/` (`18 MB`, `33/33` SHA-256 verified, `sunoguard-ml/docs/model_selection.md`) |
-| **Phase 5: FastAPI + DB Backend** | Completed | Preloaded ONNX FastAPI service (`backend/sunoguard_api/`), Alembic `0001`/`0002` (with SQLite `PRAGMA foreign_keys=ON` & `.env` URL support), warm p50 **`58.63 ms`** infer / **`219.62 ms`** E2E / **`16.60 rps`**, debounced alerts, calibration + rollback, Docker Compose |
-| **Phase 6: Real-Phone Tooling** | Completed (Tooling & Study) | Added `sunoguard ingest-phone`, `sunoguard evaluate-real`, `docs/real_phone_protocol.md`, `docs/calibration_ux.md`, and `fan/id_00` & `fan/id_04` study *(awaiting real user WAVs for field metrics)* |
-| **Phase 7: CI/CD & Hardening** | Completed (Prep & Tooling) | Added `.github/workflows/{ci,release}.yml`, `/metrics` + `/drift`, `scripts/build_release.py`, `scripts/estimate_zenodo_sizes.py`, per-type & cross-SNR configs *(large `valve`/`pump` downloads await user approval)* |
-| **Frontend Web Platform & Launcher** | Completed | React + TS + Vite UI connected end-to-end via `/api` proxy, OpenAPI codegen (`generated.ts`), WaveSurfer (abort-guarded) + 1024-pt STFT + real FFT + radial gauge, calibration wizard, optimistic alerts, `favicon.svg`, and one-click `start_sunoguard.bat` |
+| **Phase 5: FastAPI + DB Backend** | Completed (SQLite Load Tested) | Preloaded ONNX FastAPI (`backend/sunoguard_api/`), Alembic `0001`/`0002` (`PRAGMA foreign_keys=ON`), `13/13` API tests (**`91.40%`** coverage), SQLite load benchmark (**`13.17 rps`**, **`437.17 ms`** E2E p95; *30–60 min PostgreSQL Docker soak awaits Docker*) |
+| **Phase 6: Real-Phone Tooling** | Ready for WAVs | Added `validate_phone_metadata.py`, `sunoguard ingest-phone`, `sunoguard evaluate-real`, [real_phone_protocol.md](sunoguard-ml/docs/real_phone_protocol.md), [real_phone_summary.md](sunoguard-ml/docs/results/real_phone_summary.md) *(awaiting user WAVs)* |
+| **Phase 7–8: Hardening, Security & Docs** | Completed (Release Hardening) | `20/20` Vitest + `2/2` Playwright (4 held-out clips, responsive, `@axe-core/playwright`), `0` `dist/` secrets, `0` prod `npm audit` vulns, [SECURITY.md](SECURITY.md), [MODEL_CARD.md](MODEL_CARD.md), [LICENSE](LICENSE), [NOTICE](NOTICE) |
 
 ---
 
@@ -174,8 +174,14 @@ docker compose up --build
 
 ---
 
-## 7. Dataset Attribution & Known Limitations
-- **MIMII Dataset Attribution:** Hitachi, Ltd., Zenodo Record `3384388`, licensed under **CC BY-SA 4.0**.
-- **Scope:** Only `6 dB` `fan` and `slider` (`id_00/02/04/06`) are released in `v1.0.0`; `valve` and `pump` require Phase 7 training before inference.
-- **On-Site Calibration Required:** Smartphone microphones and room acoustics shift baseline anomaly scores. Record **3–5 minutes (`>= 180 s`)** of verified healthy sound under **Machine Detail → Machine Settings & Calibration** before relying on production alerts.
-- **Further Docs:** See [sunoguard-ml/docs/frontend_integration.md](sunoguard-ml/docs/frontend_integration.md), [sunoguard-ml/docs/api_contract_notes.md](sunoguard-ml/docs/api_contract_notes.md), [sunoguard-ml/docs/calibration_ux.md](sunoguard-ml/docs/calibration_ux.md), and [sunoguard-ml/CHANGELOG.md](sunoguard-ml/CHANGELOG.md).
+## 7. API Reference, Calibration Guide, Compliance & Limitations
+
+- **API Reference:** Canonical OpenAPI 3.1 schema at [backend/openapi.json](backend/openapi.json) (synced with [generated.ts](frontend/src/services/api/generated.ts)) and interactive Swagger UI at `http://127.0.0.1:8000/docs` when running.
+- **Calibration User Guide:** See [calibration_ux.md](sunoguard-ml/docs/calibration_ux.md). Quick flow: **Machines → Select Machine → Machine Settings & Calibration → Start Session → Confirm "Verified Healthy Audio Only" → Upload `180–300 s` of healthy WAVs → Finalize** (with 1-click rollback to prior or release thresholds).
+- **Licensing & Attribution:** Code is **MIT** ([LICENSE](LICENSE)); MIMII dataset (`Zenodo 3384388`) is **CC BY-SA 4.0** ([NOTICE](NOTICE) includes share-alike notes). Model details, weaknesses, and ethical boundaries are in [MODEL_CARD.md](MODEL_CARD.md) and [SECURITY.md](SECURITY.md).
+- **Limitations & Future Work:**
+  - **Scope:** Only `6 dB` `fan` and `slider` (`id_00/02/04/06`) are released in `v1.0.0`; `valve`, `pump`, and `0 dB` / `-6 dB` SNR regimes require Phase 7 training.
+  - **Weak Clean Scopes & Small Validation Sets:** `fan/id_00` (`AUC 0.8203`, `F1 0.4176`) and `fan/id_04` (`pAUC 0.6923`, `F1 0.5812`) have lower clean separation; `slider/id_04` and `slider/id_06` have `n_val = 53`.
+  - **On-Site Calibration & Real-Phone Study:** Simulated phone drift is `+82.57%` to `+237.05%`; real-phone field validation awaits user WAV recordings ([real_phone_protocol.md](sunoguard-ml/docs/real_phone_protocol.md)).
+  - **PostgreSQL Docker Soak & Live CI:** Live `docker compose` PostgreSQL soak testing and GitHub Actions remote CI execution remain to be run in an environment with Docker/GitHub remote access.
+- **Further Docs:** See [frontend_integration.md](sunoguard-ml/docs/frontend_integration.md), [api_contract_notes.md](sunoguard-ml/docs/api_contract_notes.md), [load_test.md](sunoguard-ml/docs/results/load_test.md), and [CHANGELOG.md](sunoguard-ml/CHANGELOG.md).

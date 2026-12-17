@@ -1,0 +1,40 @@
+SunoGuard AI — Third-Party Dataset Notice & Share-Alike Compliance Notes
+============================================================================
+
+1. MIMII Dataset Attribution
+----------------------------
+This project uses the MIMII (Malfunctioning Industrial Machine Investigation and
+Inspection) sound dataset for training and evaluation of the `v1.0.0` models:
+
+- Authors / Source: Harsh Purohit, Ryo Tanabe, Kenji Ichige, Takashi Endo,
+  Masaaki Nikaido, Kaori Suefusa, and Yohei Kawaguchi (Hitachi, Ltd.).
+- Record: Zenodo Record 3384388 (https://zenodo.org/record/3384388)
+- License: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+  (https://creativecommons.org/licenses/by-sa/4.0/)
+
+2. Share-Alike (CC BY-SA 4.0) Implications — Non-Legal Advice
+------------------------------------------------------------
+> DISCLAIMER: The summary below is provided for academic/engineering awareness
+> only and is NOT legal advice.
+
+- **Source Code (`MIT`):** The SunoGuard AI software codebase (`sunoguard-ml`,
+  `backend/`, `frontend/`) is original code that does not redistribute MIMII
+  audio files and is licensed under the MIT License (`LICENSE`).
+- **Dataset & Derived Caches (`CC BY-SA 4.0`):** Raw MIMII `.wav` files,
+  derived log-mel `.npz` feature caches, and `splits.json` / `manifest` outputs
+  are excluded from git (`.gitignore`) and remain subject to CC BY-SA 4.0. Any
+  redistribution of modified audio/features must preserve attribution and
+  CC BY-SA 4.0 licensing.
+- **Trained Model Weights (`v1.0.0` ONNX/TorchScript):** Whether neural network
+  weights trained on CC BY-SA 4.0 audio constitute a "derivative/adapted work"
+  depends on jurisdiction and institutional policy. To remain conservative,
+  released `v1.0.0` model weights are packaged separately (`artifacts/release/`)
+  with full MIMII attribution (`model_card.json` & this `NOTICE`).
+
+3. Items to Confirm with Your Project Supervisor / Institution
+--------------------------------------------------------------
+1. Whether your university/institution requires releasing trained `v1.0.0`
+   ONNX weights under CC BY-SA 4.0 alongside the MIT-licensed codebase if
+   published publicly.
+2. Whether any real-phone recordings collected on-site require participant or
+   facility consent forms before inclusion in a thesis appendix or public repo.

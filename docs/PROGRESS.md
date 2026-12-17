@@ -8,8 +8,8 @@
 - [ ] **Phase 4:** Real-Phone Study *(Tooling & template ready; awaiting user's real WAVs)*
 - [ ] **Phase 5:** Load & Soak Test (PostgreSQL) *(SQLite load test verified: 13.17 rps, 437.17 ms p95; PostgreSQL 30-60 min soak blocked on Docker/PostgreSQL)*
 - [x] **Phase 6:** Security, Privacy & Auth Honesty (`2026-12-17`, `SECURITY.md`, TLS example, retention cleanup, path-traversal test)
-- [ ] **Phase 7:** Optional Extensions
-- [ ] **Phase 8:** Documentation & Compliance
+- [ ] **Phase 7:** Optional Extensions *(Skipped by user — deferred)*
+- [x] **Phase 8:** Documentation & Compliance (`2026-12-17`, `LICENSE`, `NOTICE`, `MODEL_CARD.md`, Mermaid/API/Calibration/Limitations in `README.md`)
 - [ ] **Phase 9:** Release Freeze
 - [ ] **Phase 10:** Academic Deliverables
 
@@ -148,3 +148,12 @@ Scanned source, config, script, and doc files (excluding `node_modules/`, `dist/
   - Verified security checks (`413`, `422`, `415`, path traversal, production CORS wildcard rejection, `0` secrets in `dist/`, `npm audit --omit=dev` = `0 vulnerabilities`, `pip-audit` advisory in CI / not installed locally).
 - Added path-traversal upload test (`../../etc/evil.wav` -> sanitized UUID inside `upload_dir`) to `sunoguard-ml/tests/test_api_hardening.py`.
 - Updated `README.md` with plain auth-honesty note and link to `SECURITY.md`.
+
+---
+
+## 2026-12-17 — Phase 8: Documentation & Compliance (`DONE`)
+
+### What Was Added & Updated
+- Created `LICENSE` (MIT) and `NOTICE` (MIMII CC BY-SA 4.0 attribution, non-legal-advice share-alike implications for audio/weights, and supervisor confirmation checklist).
+- Created `MODEL_CARD.md` with verified `v1.0.0` metrics, per-scope weaknesses, simulated phone drift (`+82.57%` to `+237.05%`), mandatory calibration requirement, out-of-scope uses, and ethical notes.
+- Updated `README.md` with a Mermaid runtime architecture diagram, `backend/openapi.json` API reference pointer, `calibration_ux.md` calibration guide, verified Phase 2–6 status table, and honest **Limitations & Future Work**.
