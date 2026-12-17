@@ -41,14 +41,41 @@ Required columns:
 - `label`: `normal` or `abnormal` (`calibration` rows **must** be `normal`).
 - `phone_model`, `distance_m`, `mic_orientation`, `notes`: Hardware provenance metadata.
 
+### Recommended File Naming Convention
+Place all WAV clips under `sunoguard-ml/data/real_phone/wavs/` and copy `sunoguard-ml/data/real_phone/metadata_template.csv` to `sunoguard-ml/data/real_phone/metadata.csv`:
+```text
+<unit_name>_<split_role>_<label>_<session_id>_<seq>.wav
+# Examples:
+#   bayA_fan01_cal_normal_20261217_01.wav
+#   bayA_fan01_eval_normal_20261218_01.wav
+#   bayA_fan01_eval_abnormal_20261218_01.wav
+```
+
 ---
 
-## 4. Running Ingestion & Real-Phone Evaluation
+## 4. Safe Fault-Simulation Ideas (for `eval` / `abnormal` Clips)
+When real broken hardware is unavailable, simulate reversible acoustic anomalies safely without risking injury or equipment damage:
+- **Obstructed airflow / intake restriction:** Partially cover a fan intake grille with cardboard or cloth from outside the protective guard to induce aerodynamic turbulence/whine.
+- **Light reversible imbalance / rattle:** Attach a small, lightweight piece of painter's tape to an accessible external fan guard or place a loose plastic/rubber shim against the outer housing to produce periodic knocking/rattle.
+- **Slider / linear actuator friction:** Lightly load the external carriage or introduce a safe external guide-rail rub (only on low-force, guarded benchtop units).
+
+> [!CAUTION]
+> **NO unsafe actions:** Never open live electrical enclosures, never bypass safety interlocks, never touch or insert objects into rotating blades/belts while powered, and never block cooling vents long enough to cause overheating.
+
+---
+
+## 5. Validation, Ingestion & Real-Phone Evaluation
 
 ```bash
-# 1. Validate audio integrity, enforce session-disjoint calibration/eval grouping, & compute true clip counts
+cd sunoguard-ml
+source ~/.venvs/sunoguard/bin/activate
+
+# 1. Pre-flight validate metadata CSV, WAVs, session disjointness, & >= 180s calibration duration
+python scripts/validate_phone_metadata.py --metadata-csv data/real_phone/metadata.csv
+
+# 2. Validate audio integrity, enforce session-disjoint calibration/eval grouping, & emit manifest
 sunoguard ingest-phone --metadata-csv data/real_phone/metadata.csv
 
-# 2. Evaluate clean base thresholds vs 3-5 min calibrated overlay vs simulated phone_stress baseline
+# 3. Evaluate clean base thresholds vs 3-5 min calibrated overlay vs simulated phone_stress baseline
 sunoguard evaluate-real --manifest artifacts/real_phone/phone_manifest.json
 ```

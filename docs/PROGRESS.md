@@ -5,7 +5,7 @@
 - [ ] **Phase 1:** Clean-Machine Install & Docker Verification *(Option A/B fixed & verified; Option C blocked on Docker install)*
 - [x] **Phase 2:** Backend Test Hardening (`2026-12-17`, `91.40%` coverage, 3/3 runs pass)
 - [x] **Phase 3:** Frontend Test Hardening (`2026-12-17`, `20/20` Vitest + `2/2` Playwright + `0` secrets)
-- [ ] **Phase 4:** Real-Phone Study
+- [ ] **Phase 4:** Real-Phone Study *(Tooling & template ready; awaiting user's real WAVs)*
 - [ ] **Phase 5:** Load & Soak Test (PostgreSQL)
 - [ ] **Phase 6:** Security, Privacy & Auth Honesty
 - [ ] **Phase 7:** Optional Extensions
@@ -108,3 +108,18 @@ Scanned source, config, script, and doc files (excluding `node_modules/`, `dist/
 - `npm test` (Vitest + MSW): **PASS** (`3` test files, `20 passed`)
 - Playwright E2E + Responsive + Axe: **PASS** (`2 passed` in `18.8s`)
 - `npm run build` + `dist/` secret scan: **PASS** (`2543` modules, `secret_hits=0`)
+
+---
+
+## 2026-12-17 — Phase 4: Real-Phone Study (`NEEDS-USER-INPUT`)
+
+### Tooling & Templates Prepared
+- Finalized `sunoguard-ml/docs/real_phone_protocol.md`: added file naming convention, safe fault-simulation guidance (with explicit **NO unsafe actions** warning), and exact validation/ingest/evaluation CLI commands.
+- Added `sunoguard-ml/scripts/validate_phone_metadata.py`: pre-flight validator for CSV schema, WAV readability, sample rate (`>= 16 kHz`), duration (`>= 0.5 s`), non-silence, session-disjointness (`calibration` vs `eval`), and `>= 180 s` calibration audio per unit.
+- Created `sunoguard-ml/docs/results/real_phone_summary.md`: results-report template covering `AUC`, `pAUC@0.1`, `F1`, `False-Alarm Rate (/hr)`, and `Detection Delay (s)` before vs after calibration, per phone and per scope (`_TBD_` until real recordings are supplied).
+
+### Dummy-Folder End-to-End Verification (`/tmp/sg_phone_dummy`, deleted after test)
+- `python scripts/validate_phone_metadata.py`: **PASS** (`23 active rows validated across 1 unit(s); calibration durations={'dummy_fan02': 190.0}`)
+- `sunoguard ingest-phone`: **PASS** (`Ingested 23 valid clips (0 rejected)`)
+- `sunoguard evaluate-real`: **PASS** (`Evaluated 1 unit(s) -> real_eval.json & real_eval.md`)
+- `ruff check scripts/validate_phone_metadata.py`: **PASS** (`All checks passed!`)
