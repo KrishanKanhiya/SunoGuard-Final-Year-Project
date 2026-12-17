@@ -116,6 +116,7 @@ export function AlertsPage() {
           <CardTitle>Alert Queue ({filtered.length})</CardTitle>
           <div className="flex flex-wrap gap-2">
             <select
+              aria-label="Filter by severity"
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value)}
               className="h-8 rounded-md border border-border-subtle bg-bg-main px-2.5 text-xs"
@@ -125,6 +126,7 @@ export function AlertsPage() {
               <option value="Critical">Critical</option>
             </select>
             <select
+              aria-label="Filter by acknowledgment status"
               value={ackFilter}
               onChange={(e) => setAckFilter(e.target.value as 'all' | 'open' | 'acked')}
               className="h-8 rounded-md border border-border-subtle bg-bg-main px-2.5 text-xs"

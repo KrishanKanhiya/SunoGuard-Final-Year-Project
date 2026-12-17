@@ -502,6 +502,7 @@ export function AnalysisPage() {
               <div>
                 <label className="mb-1 block font-medium text-text-secondary">Analysis Mode</label>
                 <select
+                  aria-label="Analysis Mode"
                   value={analysisMode}
                   onChange={(e) =>
                     setAnalysisMode(e.target.value as 'standard' | 'calibration_check')

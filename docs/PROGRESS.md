@@ -4,7 +4,7 @@
 - [x] **Phase 0:** Baseline Freeze & Audit (`2026-12-17`)
 - [ ] **Phase 1:** Clean-Machine Install & Docker Verification *(Option A/B fixed & verified; Option C blocked on Docker install)*
 - [x] **Phase 2:** Backend Test Hardening (`2026-12-17`, `91.40%` coverage, 3/3 runs pass)
-- [ ] **Phase 3:** Frontend Test Hardening
+- [x] **Phase 3:** Frontend Test Hardening (`2026-12-17`, `20/20` Vitest + `2/2` Playwright + `0` secrets)
 - [ ] **Phase 4:** Real-Phone Study
 - [ ] **Phase 5:** Load & Soak Test (PostgreSQL)
 - [ ] **Phase 6:** Security, Privacy & Auth Honesty
@@ -84,3 +84,27 @@ Scanned source, config, script, and doc files (excluding `node_modules/`, `dist/
 - `make typecheck` (`mypy src tests`): **PASS** (`54` source files, `0` issues)
 - `make api-test` (3 consecutive runs of `test_api.py` + `test_api_hardening.py`): **PASS** (`13 passed`, `0` flakes across 3 runs)
 - **Coverage (`sunoguard_api`):** **`91.40%`** (`1360` stmts, `117` missed, gate `>= 80%`)
+
+---
+
+## 2026-12-17 — Phase 3: Frontend Test Hardening (`DONE`)
+
+### What Was Added & Fixed
+- Added `frontend/src/tests/hardeningFlows.test.tsx` (8 Vitest + MSW failure-mode tests):
+  - Client upload validation: wrong file type (`.txt`), oversize (`>15 MB`), too short (`<0.5 s`), silent (`RMS < 1e-4`), weak-scope caveat badge (`Model caveat: weak_clean_auc`), and mid-upload `Cancel` abort.
+  - HTTP `413` & `415` API error mapping (complementing `401`, `404`, `422`, `429`, `500`, and network down in `integrationFlows.test.tsx`).
+  - Microphone capture failure modes: missing `navigator.mediaDevices`, denied mic permission (`Permission denied`), and start -> stop -> restart recording cycle.
+  - Optimistic alert acknowledge with rollback (`Ack Failed — Reverted`) on `500` server failure.
+  - Active calibration rollback on `MachineDetailPage` and unsupported `valve`/`pump` warning in `MachineFormModal`.
+- Expanded `frontend/e2e/sunoguard.spec.ts`:
+  - Full-stack E2E across 4 held-out MIMII clips (`fan/id_00` normal `00000606.wav` + abnormal `00000000.wav` x2 for `debounce=2`, `slider/id_00` normal `00000254.wav` + abnormal `00000000.wav`), history, and alert acknowledgment.
+  - Desktop (`1440x900`) & mobile (`390x844`) responsive layout overflow check (`scrollWidth <= innerWidth + 2`) and `@axe-core/playwright` WCAG AA accessibility smoke test across `/dashboard`, `/machines`, `/analysis`, `/alerts`, `/models`.
+- Fixed real accessibility issues discovered by `@axe-core/playwright`:
+  - Updated `--text-muted` in `frontend/src/index.css` from `#728399` (`4.32:1`) to `#8496ac` (`>= 4.5:1` WCAG AA contrast on `#111e30`).
+  - Added `aria-label` attributes to `<select>` controls in `frontend/src/pages/AnalysisPage.tsx` and `frontend/src/pages/AlertsPage.tsx`.
+
+### Verification
+- `npm run typecheck`: **PASS** (`0` errors)
+- `npm test` (Vitest + MSW): **PASS** (`3` test files, `20 passed`)
+- Playwright E2E + Responsive + Axe: **PASS** (`2 passed` in `18.8s`)
+- `npm run build` + `dist/` secret scan: **PASS** (`2543` modules, `secret_hits=0`)
