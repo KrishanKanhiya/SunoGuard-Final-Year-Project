@@ -60,7 +60,7 @@ api-dev:
 	uvicorn --app-dir ../backend sunoguard_api.main:get_app --factory --host 127.0.0.1 --port 8000 --reload
 
 api-test:
-	pytest -v tests/test_api.py
+	pytest -v tests/test_api.py tests/test_api_hardening.py --cov=../backend/sunoguard_api --cov-report=term-missing --cov-fail-under=80
 
 compose-up:
 	docker compose -f ../backend/docker-compose.yml up --build

@@ -3,7 +3,7 @@
 ## Phase Checklist
 - [x] **Phase 0:** Baseline Freeze & Audit (`2026-12-17`)
 - [ ] **Phase 1:** Clean-Machine Install & Docker Verification *(Option A/B fixed & verified; Option C blocked on Docker install)*
-- [ ] **Phase 2:** Backend Test Hardening
+- [x] **Phase 2:** Backend Test Hardening (`2026-12-17`, `91.40%` coverage, 3/3 runs pass)
 - [ ] **Phase 3:** Frontend Test Hardening
 - [ ] **Phase 4:** Real-Phone Study
 - [ ] **Phase 5:** Load & Soak Test (PostgreSQL)
@@ -62,3 +62,25 @@ Scanned source, config, script, and doc files (excluding `node_modules/`, `dist/
 - **Frontend clean install (`%TEMP%\sg-fe-test`, no `node_modules`/`.env`):** `npm ci` (`330 packages`), `npm run typecheck` (`0 errors`), `npm test` (`12 passed` across `2` files), `npm run build` (`2543 modules`, `dist/` built) — **PASS**.
 - **Backend fresh-clone Option B (`/tmp/sunoguard-fresh-clone` + `v1.0.0` bundle):** `sha256sum -c CHECKSUMS.sha256` (`33` OK), `alembic -c alembic.ini upgrade head` (`0001` -> `0002`), `GET /v1/health` (`{"status":"ok","app_version":"1.0.0"}`), `GET /v1/ready` (`{"status":"ready","models_loaded":8,"release_version":"1.0.0","db_reachable":true,"checksums_verified_count":33}`) — **PASS**.
 - **Hardcoded path scan (`git grep`):** `0` hits in tracked non-artifact files.
+
+---
+
+## 2026-12-17 — Phase 2: Backend Test Hardening (`DONE`)
+
+### What Was Added & Wired
+- Added `sunoguard-ml/tests/test_api_hardening.py` (8 async/unit tests using isolated per-test SQLite DBs + Alembic migrations):
+  - All 8 supported `v1.0.0` scopes (`fan/id_00`, `fan/id_02`, `fan/id_04`, `fan/id_06`, `slider/id_00`, `slider/id_02`, `slider/id_04`, `slider/id_06`) analyze with `201`.
+  - Typed audio & payload errors: corrupt (`422`), silent (`422`), too short (`422`), unsupported format `.mp3` (`415`), `>15 MB` payload (`413`).
+  - Unsupported categories (`valve`, `pump` -> `404`) and SQLite `PRAGMA foreign_keys=ON` enforcement (`IntegrityError` on orphan FK).
+  - Auth (`401`/`403`) and sliding-window rate limiter (`429` -> reset after window).
+  - Alert debouncing reset on `Healthy` clip + ack + filter queries.
+  - Calibration `<180 s` rejection (`422`), threshold updates, and multi-step rollback restoring exact prior/default thresholds.
+  - `/drift` synthetic score histories: `stable` (`drift_detected=False`), `gradual_rise` (`drift_detected=True`), `sudden_jump` (`drift_detected=True`).
+  - Production CORS wildcard rejection and explicit origin acceptance.
+- Wired `pytest-cov` (`--cov=../backend/sunoguard_api --cov-fail-under=80`) into `sunoguard-ml/Makefile` (`api-test`) and `sunoguard-ml/.github/workflows/ci.yml`.
+
+### Verification
+- `make lint` (`ruff check src tests`): **PASS** (`All checks passed!`)
+- `make typecheck` (`mypy src tests`): **PASS** (`54` source files, `0` issues)
+- `make api-test` (3 consecutive runs of `test_api.py` + `test_api_hardening.py`): **PASS** (`13 passed`, `0` flakes across 3 runs)
+- **Coverage (`sunoguard_api`):** **`91.40%`** (`1360` stmts, `117` missed, gate `>= 80%`)

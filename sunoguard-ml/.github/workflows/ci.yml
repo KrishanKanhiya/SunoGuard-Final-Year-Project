@@ -47,7 +47,12 @@ jobs:
           fi
 
       - name: Run unit, API, and synthetic pipeline tests
-        run: pytest -v
+        run: |
+          if [ -d ../backend/sunoguard_api ]; then
+            pytest -v --cov=../backend/sunoguard_api --cov-report=term-missing --cov-fail-under=80
+          else
+            pytest -v
+          fi
 
       - name: Run dependency vulnerability audit (advisory)
         continue-on-error: true
