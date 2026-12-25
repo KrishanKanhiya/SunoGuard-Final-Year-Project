@@ -27,7 +27,7 @@ SunoGuard-Final-Year-Project/
     ├── artifacts/       # Released v1.0.0 bundles (8 scopes, 33/33 SHA-256 checksums, gitignored)
     ├── docs/            # Model selection, API contract notes, phone protocol, calibration UX, runbooks
     ├── scripts/         # Training runners, OpenAPI export/contract check, load test, release builder
-    └── tests/           # 35 pytest unit, leakage, parity, API & Phase 6/7 tests
+    └── tests/           # 43 pytest tests (ML unit, leakage, parity, 13 API/hardening & Phase 6/7 tests)
 ```
 
 ### Runtime Request & Auth Flow
@@ -167,10 +167,10 @@ docker compose up --build
 ## 6. Verification & Developer Commands
 
 - **ML & Backend (`sunoguard-ml/`):**
-  - `make lint` (`ruff check src tests`), `make typecheck` (`53` ML + `24` API files), `make test` (`35` pytest tests), `make api-test` (`5` API tests)
+  - `make lint` (`ruff check src tests`), `make typecheck` (`54` source files, `0` issues), `make test` (`43` pytest tests), `make api-test` (`13` API & hardening tests, `91.40%` `sunoguard_api` coverage)
   - `make gen-api` & `make contract-check` (syncs `backend/openapi.json` and `frontend/src/services/api/generated.ts`)
 - **Frontend (`frontend/`):**
-  - `npm run typecheck` (`tsc --noEmit`: `0` errors), `npm test` (`12/12` Vitest + MSW passed), `npm run build` (`vite build`: `2,543` modules, `0` secrets in `dist/`), `npm run e2e` (Playwright real-clip E2E on held-out `fan/id_00` WAVs: `1 passed`)
+  - `npm run typecheck` (`tsc --noEmit`: `0` errors), `npm test` (`20/20` Vitest + MSW passed across `3` files), `npm run build` (`vite build`: `2,543` modules, `0` secrets in `dist/`), `npm run e2e` (`2/2` Playwright passed: 4 held-out clips across `fan/id_00` & `slider/id_00` + responsive & `@axe-core/playwright` checks)
 
 ---
 
