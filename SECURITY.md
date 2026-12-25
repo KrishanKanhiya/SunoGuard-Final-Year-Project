@@ -48,7 +48,7 @@ This document records the exact security model, privacy/retention controls, and 
 
 ---
 
-## 4. Verified Security Checks & Accepted Risks (`2026-12-17`)
+## 4. Verified Security Checks & Accepted Risks (`2026-12-25`)
 
 | Check | Result | Notes |
 | :--- | :---: | :--- |

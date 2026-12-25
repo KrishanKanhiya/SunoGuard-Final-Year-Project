@@ -25,8 +25,8 @@
 | `slider/id_06` | 0.9630 | 0.8051 | 0.9419 | 0.270632 / 0.354911 | 0.9542 / +156.02% | 53 *(small `n_val`)* |
 
 ## 4. Per-Scope Weaknesses & Phone-Drift Behavior
-- **Weak Clean Scopes:** `fan/id_00` (`AUC 0.8203`, `F1 0.4176`) and `fan/id_04` (`pAUC 0.6923`, `F1 0.5812`) exhibit lower separation on clean MIMII audio; surfaced as caution badges in `/v1/models` and the UI.
-- **Small Validation Sets:** `slider/id_04` and `slider/id_06` have `n_val = 53` clips, increasing threshold estimation variance.
+- **Weak Clean Scopes:** `fan/id_00` (`AUC 0.8203`, `F1 0.4176`) and `fan/id_04` (`pAUC 0.6923`, `F1 0.5812`) exhibit lower separation on clean MIMII audio; surfaced as caution badges in `/v1/models` and the UI. Follow-up multi-seed (`42–44`) evaluation (`sunoguard-ml/docs/results/phase5_weak_models_study.md`) confirmed `mean` frame aggregation improves `fan/id_00` (`+0.0459` AUC) and `fan/id_04` (`+0.0562` AUC) consistently across seeds, while `v1.0.0` remains immutable pending real-phone validation.
+- **Small Validation Sets:** `slider/id_04` and `slider/id_06` have `n_val = 53` clips; 1,000-resample `val_normal` bootstrap shows `31.78%` and `41.04%` relative 95% CI width under `mean_std(1.5, 3.0)` (still `1.6x–1.7x` tighter than `percentile(95, 99)`).
 - **Simulated Phone Drift:** Smartphone microphone bandpass + room reverberation shifts normal anomaly scores upward by **`+82.57%` to `+237.05%`** under `phone_stress.py` simulation.
 - **Mandatory Calibration Requirement:** Uncalibrated phone audio will produce elevated false alarms. Users **must** run **3–5 minutes (`180–300 s`)** of verified healthy on-site calibration before relying on alerts (`allow_uncalibrated_alerts=false` by default).
 

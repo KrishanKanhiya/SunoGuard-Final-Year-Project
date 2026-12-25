@@ -1,6 +1,6 @@
 # SunoGuard AI — Intelligent Acoustic Machine Monitoring Platform
 
-> **Listen to Machines. Detect Problems Early.** · *Last Updated: 2026-12-17*
+> **Listen to Machines. Detect Problems Early.** · *Last Updated: 2026-12-25*
 
 SunoGuard AI is an end-to-end, unsupervised machine-sound anomaly detection and predictive maintenance platform. Models are trained exclusively on normal operating audio with **PyTorch + Librosa**, served via a **FastAPI + PostgreSQL/SQLite** backend (`backend/`), and operated through a reverse-proxied **React + TypeScript** industrial web console (`frontend/`).
 
@@ -52,9 +52,10 @@ flowchart LR
 | **Phase 2: Multi-Architecture Study** | Completed | `dense_ae` (`per_machine_type`: `0.9540`), `conv_ae` (`per_machine_id`: `0.9250`), `cnn_embedding` (`per_machine_type` Mahalanobis: `0.9397`) (`sunoguard-ml/docs/results/phase2_summary.md`) |
 | **Phase 3: Robustness & Multi-Seed** | Completed | Unified `classify_status()`, `clip_dc` normalization & `mean_std(1.5, 3.0)` (`AUC_arith = 0.9587`, `F1 = 0.8545`); **`4x–60x`** simulated phone drift reduction across seeds `42–44` |
 | **Phase 4: `v1.0.0` Release** | Completed | Selected 8 `dense_ae` `per_machine_id` bundles packaged in `sunoguard-ml/artifacts/release/v1.0.0/` (`18 MB`, `33/33` SHA-256 verified, `sunoguard-ml/docs/model_selection.md`) |
-| **Phase 5: FastAPI + DB Backend** | Completed (SQLite Load Tested) | Preloaded ONNX FastAPI (`backend/sunoguard_api/`), Alembic `0001`/`0002` (`PRAGMA foreign_keys=ON`), `13/13` API tests (**`91.40%`** coverage), SQLite load benchmark (**`13.17 rps`**, **`437.17 ms`** E2E p95; *30–60 min PostgreSQL Docker soak awaits Docker*) |
+| **Phase 5: FastAPI + DB Backend** | Completed (SQLite Verified) | Preloaded ONNX FastAPI (`backend/sunoguard_api/`), Alembic `0001`/`0002` (`PRAGMA foreign_keys=ON`), `13/13` API tests (**`91.40%`** coverage), SQLite load benchmark (**`13.17 rps`**, **`437.17 ms`** E2E p95; *Docker/PostgreSQL soak NOT RUN — Docker not installed*) |
 | **Phase 6: Real-Phone Tooling** | Ready for WAVs | Added `validate_phone_metadata.py`, `sunoguard ingest-phone`, `sunoguard evaluate-real`, [real_phone_protocol.md](sunoguard-ml/docs/real_phone_protocol.md), [real_phone_summary.md](sunoguard-ml/docs/results/real_phone_summary.md) *(awaiting user WAVs)* |
-| **Phase 7–8: Hardening, Security & Docs** | Completed (Release Hardening) | `20/20` Vitest + `2/2` Playwright (4 held-out clips, responsive, `@axe-core/playwright`), `0` `dist/` secrets, `0` prod `npm audit` vulns, [SECURITY.md](SECURITY.md), [MODEL_CARD.md](MODEL_CARD.md), [LICENSE](LICENSE), [NOTICE](NOTICE) |
+| **Phase 7: ML Expansion & Ops Prep** | Tooling Ready | Added `/metrics` + `/drift`, `scripts/build_release.py`, `scripts/estimate_zenodo_sizes.py`, per-type & cross-SNR configs (`valve`/`pump`, `0/-6 dB` await user approval); [phase5_weak_models_study.md](sunoguard-ml/docs/results/phase5_weak_models_study.md) |
+| **Release Hardening & Docs** | Completed | `20/20` Vitest + `2/2` Playwright (4 held-out clips, responsive, `@axe-core/playwright`), `0` `dist/` secrets, `0` prod `npm audit` vulns, [SECURITY.md](SECURITY.md), [MODEL_CARD.md](MODEL_CARD.md), [LICENSE](LICENSE), [NOTICE](NOTICE), [DEMO_CHECKLIST.md](docs/DEMO_CHECKLIST.md) |
 
 ---
 
@@ -184,4 +185,4 @@ docker compose up --build
   - **Weak Clean Scopes & Small Validation Sets:** `fan/id_00` (`AUC 0.8203`, `F1 0.4176`) and `fan/id_04` (`pAUC 0.6923`, `F1 0.5812`) have lower clean separation; `slider/id_04` and `slider/id_06` have `n_val = 53`.
   - **On-Site Calibration & Real-Phone Study:** Simulated phone drift is `+82.57%` to `+237.05%`; real-phone field validation awaits user WAV recordings ([real_phone_protocol.md](sunoguard-ml/docs/real_phone_protocol.md)).
   - **PostgreSQL Docker Soak & Live CI:** Live `docker compose` PostgreSQL soak testing and GitHub Actions remote CI execution remain to be run in an environment with Docker/GitHub remote access.
-- **Further Docs:** See [frontend_integration.md](sunoguard-ml/docs/frontend_integration.md), [api_contract_notes.md](sunoguard-ml/docs/api_contract_notes.md), [load_test.md](sunoguard-ml/docs/results/load_test.md), and [CHANGELOG.md](sunoguard-ml/CHANGELOG.md).
+- **Further Docs:** See [DEMO_CHECKLIST.md](docs/DEMO_CHECKLIST.md), [frontend_integration.md](sunoguard-ml/docs/frontend_integration.md), [api_contract_notes.md](sunoguard-ml/docs/api_contract_notes.md), [load_test.md](sunoguard-ml/docs/results/load_test.md), [phase5_weak_models_study.md](sunoguard-ml/docs/results/phase5_weak_models_study.md), and [CHANGELOG.md](sunoguard-ml/CHANGELOG.md).
