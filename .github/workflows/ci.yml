@@ -44,6 +44,20 @@ jobs:
         working-directory: backend
         run: alembic -c alembic.ini upgrade head --sql > /tmp/schema_head.sql
 
+      - name: Fetch and verify v1.0.0 release artifacts (explicit, no silent skips)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p sunoguard-ml/artifacts/release/v1.0.0
+          ASSET_URL="https://github.com/${{ github.repository }}/releases/download/v1.0.0-final/sunoguard-v1.0.0-release.tar.gz"
+          if ! curl -fsSL "$ASSET_URL" -o /tmp/sunoguard-v1.0.0-release.tar.gz; then
+            echo "ERROR: Could not download $ASSET_URL."
+            echo "Upload backups/sunoguard-v1.0.0-release.tar.gz as a GitHub Release asset on tag v1.0.0-final."
+            exit 1
+          fi
+          tar -xzf /tmp/sunoguard-v1.0.0-release.tar.gz -C sunoguard-ml/artifacts/release/v1.0.0
+          (cd sunoguard-ml/artifacts/release/v1.0.0 && sha256sum -c CHECKSUMS.sha256)
+
       - name: Run ML & Backend tests with >=80% sunoguard_api coverage gate
         working-directory: sunoguard-ml
         run: pytest -v --cov=../backend/sunoguard_api --cov-report=term-missing --cov-fail-under=80
