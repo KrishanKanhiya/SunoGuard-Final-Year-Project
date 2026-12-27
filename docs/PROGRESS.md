@@ -6,7 +6,7 @@
 - [x] **Phase 2:** Backend Test Hardening (`2026-12-17`, `91.40%` coverage, 3/3 runs pass)
 - [x] **Phase 3:** Frontend Test Hardening (`2026-12-17`, `20/20` Vitest + `2/2` Playwright + `0` secrets)
 - [ ] **Phase 4:** Real-Phone Study *(Tooling & template ready; awaiting user's real WAVs)*
-- [ ] **Phase 5:** Load & Soak Test (PostgreSQL) *(SQLite load test verified: 13.17 rps, 437.17 ms p95; PostgreSQL 30-60 min soak blocked on Docker/PostgreSQL)*
+- [x] **Phase 5:** Load & Soak Test (PostgreSQL) (`2026-12-27`, Docker Compose + 30-min PostgreSQL soak: `2,617/2,617` OK, `0%` err, `200.12 ms` p95)
 - [x] **Phase 6:** Security, Privacy & Auth Honesty (`2026-12-17`, `SECURITY.md`, TLS example, retention cleanup, path-traversal test)
 - [ ] **Phase 7:** Optional Extensions *(Skipped by user — deferred)*
 - [x] **Phase 8:** Documentation & Compliance (`2026-12-17`, `LICENSE`, `NOTICE`, `MODEL_CARD.md`, Mermaid/API/Calibration/Limitations in `README.md`)
