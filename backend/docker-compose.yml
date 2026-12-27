@@ -34,6 +34,8 @@ services:
       SUNOGUARD_PLOTS_DIR: /data/plots
       SUNOGUARD_USE_ONNX: "true"
       SUNOGUARD_VERIFY_RELEASE_CHECKSUMS: "true"
+      NUMBA_CACHE_DIR: /tmp/numba_cache
+      MPLCONFIGDIR: /tmp/matplotlib
     ports:
       - "8000:8000"
     volumes:

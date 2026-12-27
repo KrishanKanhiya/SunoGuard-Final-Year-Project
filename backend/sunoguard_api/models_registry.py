@@ -115,7 +115,7 @@ class ModelRegistry:
             bundle = load_bundle(
                 card_path.parent,
                 load_onnx=use_onnx,
-                load_torchscript=True,
+                load_torchscript=not use_onnx,
             )
             entry = self._entry_from_bundle(bundle, release_version=release_version)
             if entry.granularity == "per_machine_type" or entry.machine_id == "all":
@@ -128,7 +128,11 @@ class ModelRegistry:
                 fallback_dir / "models" if (fallback_dir / "models").exists() else fallback_dir
             )
             for card_path in sorted(fb_root.rglob("model_card.json")):
-                bundle = load_bundle(card_path.parent, load_onnx=use_onnx, load_torchscript=True)
+                bundle = load_bundle(
+                    card_path.parent,
+                    load_onnx=use_onnx,
+                    load_torchscript=not use_onnx,
+                )
                 entry = self._entry_from_bundle(bundle, release_version=fallback_dir.name)
                 if entry.granularity == "per_machine_type" or entry.machine_id == "all":
                     self._fallback_by_type[entry.machine_type] = entry

@@ -2,7 +2,8 @@ FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    MPLCONFIGDIR=/tmp/matplotlib
 
 WORKDIR /app
 
@@ -26,6 +27,8 @@ RUN pip install --upgrade pip && pip install ./sunoguard-ml ./backend \
     && chown -R sunoguard:sunoguard /app /data
 
 USER sunoguard
+ENV NUMBA_CACHE_DIR=/tmp/numba_cache \
+    MPLCONFIGDIR=/tmp/matplotlib
 WORKDIR /app/backend
 
 EXPOSE 8000
