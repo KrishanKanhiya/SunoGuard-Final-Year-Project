@@ -76,6 +76,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install system audio libraries
+        run: sudo apt-get update && sudo apt-get install -y libsndfile1 ffmpeg
+
       - name: Set up Python and Node 22
         uses: actions/setup-python@v5
         with:

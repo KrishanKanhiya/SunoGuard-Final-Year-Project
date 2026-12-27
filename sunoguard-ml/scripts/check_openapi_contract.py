@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import difflib
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -33,10 +35,21 @@ def main() -> int:
     committed_schema = openapi_path.read_text(encoding="utf-8").replace("\r\n", "\n")
     if live_schema != committed_schema:
         print("ERROR: backend/openapi.json is out of date with FastAPI app.openapi()!")
+        diff = list(
+            difflib.unified_diff(
+                committed_schema.splitlines(),
+                live_schema.splitlines(),
+                fromfile="backend/openapi.json",
+                tofile="live_app.openapi()",
+                lineterm="",
+            )
+        )
+        print("\n".join(diff[:40]))
         return 1
 
     before_ts = generated_ts_path.read_text(encoding="utf-8").replace("\r\n", "\n")
-    cmd = ["npm", "run", "gen:api"]
+    npm_bin = shutil.which("npm") or "npm"
+    cmd = [npm_bin, "run", "gen:api"]
     proc = subprocess.run(cmd, cwd=FRONTEND_ROOT, capture_output=True, text=True, check=False)
     if proc.returncode != 0:
         print("ERROR: `npm run gen:api` failed:\n", proc.stdout, proc.stderr)
@@ -46,6 +59,16 @@ def main() -> int:
     if before_ts != after_ts:
         generated_ts_path.write_text(before_ts, encoding="utf-8")
         print("ERROR: frontend/src/services/api/generated.ts differs from OpenAPI codegen!")
+        diff = list(
+            difflib.unified_diff(
+                before_ts.splitlines(),
+                after_ts.splitlines(),
+                fromfile="committed generated.ts",
+                tofile="regenerated generated.ts",
+                lineterm="",
+            )
+        )
+        print("\n".join(diff[:40]))
         return 1
 
     print("OK: OpenAPI schema and frontend generated TypeScript types match cleanly.")
