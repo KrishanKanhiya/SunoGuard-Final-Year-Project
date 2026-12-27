@@ -32,6 +32,7 @@ jobs:
       - name: Install ML and API packages
         run: |
           python -m pip install --upgrade pip
+          pip install "torch>=2.5.0,<2.16.0" --index-url https://download.pytorch.org/whl/cpu
           pip install -e "./sunoguard-ml[api,dev]" -e "./backend"
 
       - name: Ruff lint and strict Mypy typecheck
@@ -90,6 +91,7 @@ jobs:
 
       - name: Install backend and frontend dependencies
         run: |
+          pip install "torch>=2.5.0,<2.16.0" --index-url https://download.pytorch.org/whl/cpu
           pip install -e "./sunoguard-ml[api]" -e "./backend"
           (cd frontend && npm ci)
 
