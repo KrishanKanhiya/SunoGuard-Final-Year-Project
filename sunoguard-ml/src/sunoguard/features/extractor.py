@@ -143,11 +143,14 @@ def load_mono_audio(
         )
 
     if orig_sr != target_sr:
+        mono_arr: np.ndarray = np.asarray(mono, dtype=np.float32)
         try:
-            mono = librosa.resample(mono, orig_sr=orig_sr, target_sr=target_sr).astype(np.float32)
+            mono = librosa.resample(
+                mono_arr, orig_sr=orig_sr, target_sr=target_sr
+            ).astype(np.float32)
         except (ImportError, OSError):
             gcd = int(np.gcd(orig_sr, target_sr))
-            mono = resample_poly(mono, target_sr // gcd, orig_sr // gcd).astype(np.float32)
+            mono = resample_poly(mono_arr, target_sr // gcd, orig_sr // gcd).astype(np.float32)
 
     return np.ascontiguousarray(mono, dtype=np.float32)
 
