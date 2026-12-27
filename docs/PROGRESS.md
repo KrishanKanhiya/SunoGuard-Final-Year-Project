@@ -2,10 +2,10 @@
 
 ## Phase Checklist
 - [x] **Phase 0:** Baseline Freeze & Audit (`2026-12-17`)
-- [ ] **Phase 1:** Clean-Machine Install & Docker Verification *(Option A/B fixed & verified; Option C blocked on Docker install)*
+- [x] **Phase 1:** Clean-Machine Install & Docker Verification (`2026-12-27`, Option A/B/C verified)
 - [x] **Phase 2:** Backend Test Hardening (`2026-12-17`, `91.40%` coverage, 3/3 runs pass)
-- [x] **Phase 3:** Frontend Test Hardening (`2026-12-17`, `20/20` Vitest + `2/2` Playwright + `0` secrets)
-- [ ] **Phase 4:** Real-Phone Study *(Tooling & template ready; awaiting user's real WAVs)*
+- [x] **Phase 3:** Frontend Test Hardening & Remote CI (`2026-12-27`, `20/20` Vitest + `2/2` Playwright + `0` secrets + GitHub Actions CI green [`52114209188`](https://github.com/KrishanKanhiya/SunoGuard-Final-Year-Project/actions/runs/52114209188))
+- [ ] **Phase 4:** Real-Phone Study *(NOT RUN — tooling & template ready; deferred by user without physical WAVs)*
 - [x] **Phase 5:** Load & Soak Test (PostgreSQL) (`2026-12-27`, Docker Compose + 30-min PostgreSQL soak: `2,617/2,617` OK, `0%` err, `200.12 ms` p95)
 - [x] **Phase 6:** Security, Privacy & Auth Honesty (`2026-12-17`, `SECURITY.md`, TLS example, retention cleanup, path-traversal test)
 - [ ] **Phase 7:** Optional Extensions *(Skipped by user — deferred)*
