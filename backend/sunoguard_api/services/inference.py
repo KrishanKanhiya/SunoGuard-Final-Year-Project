@@ -146,6 +146,9 @@ async def run_machine_inference(
 
     pred, probe = await loop.run_in_executor(executor, _infer)
     confidence = "lower_type_fallback" if is_fallback else "standard"
-    if "weak_clean_auc" in entry.weak_scope_flags and confidence == "standard":
+    if (
+        "weak_clean_auc" in entry.weak_scope_flags
+        or "low_reliability" in entry.weak_scope_flags
+    ) and confidence == "standard":
         confidence = "standard_weak_scope"
     return pred, probe, entry, model_version_row, is_fallback, confidence

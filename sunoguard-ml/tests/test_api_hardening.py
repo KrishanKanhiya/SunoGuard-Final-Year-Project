@@ -194,7 +194,7 @@ async def test_unsupported_categories_and_sqlite_foreign_keys_enforced(tmp_path:
             transport=httpx.ASGITransport(app=app), base_url="http://testserver"
         ) as client,
     ):
-        for unsupported in ("valve", "pump"):
+        for unsupported in ("valve",):
             m = await client.post(
                 "/v1/machines",
                 headers=headers,

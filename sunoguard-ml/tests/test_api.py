@@ -165,14 +165,18 @@ async def test_health_ready_models_and_auth(tmp_path: Path) -> None:
         assert h.json()["status"] == "ok"
         assert "X-Request-ID" in h.headers
 
+        has_pump = (REPO_ROOT / "artifacts" / "release" / "v1.1.0-pump").exists()
+        expected_models = 12 if has_pump else 8
+        expected_checksums = 50 if has_pump else 33
+
         r = await client.get("/v1/ready")
         assert r.status_code == 200
         r_json = r.json()
         assert r_json["status"] == "ready"
-        assert r_json["models_loaded"] == 8
+        assert r_json["models_loaded"] == expected_models
         assert r_json["release_version"] == "1.0.0"
         assert r_json["db_reachable"] is True
-        assert r_json["checksums_verified_count"] == 33
+        assert r_json["checksums_verified_count"] == expected_checksums
 
         unauth = await client.get("/v1/models")
         assert unauth.status_code == 401
@@ -182,7 +186,7 @@ async def test_health_ready_models_and_auth(tmp_path: Path) -> None:
         m_resp = await client.get("/v1/models", headers={"X-API-Key": "test-secret-key"})
         assert m_resp.status_code == 200
         models = m_resp.json()
-        assert len(models) == 8
+        assert len(models) == expected_models
         by_scope = {row["scope"]: row for row in models}
         assert "weak_clean_auc" in by_scope["fan/id_00"]["weak_scope_flags"]
         assert any(
@@ -191,7 +195,7 @@ async def test_health_ready_models_and_auth(tmp_path: Path) -> None:
 
         metrics_resp = await client.get("/metrics")
         assert metrics_resp.status_code == 200
-        assert "sunoguard_models_loaded 8" in metrics_resp.text
+        assert f"sunoguard_models_loaded {expected_models}" in metrics_resp.text
 
 
 @pytest.mark.anyio
