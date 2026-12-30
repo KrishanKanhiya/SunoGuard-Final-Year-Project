@@ -36,6 +36,9 @@ if not exist "%ROOT_DIR%\sunoguard-ml\artifacts\release\v1.0.0\CHECKSUMS.sha256"
     pause
     exit /b 1
 )
+if not exist "%ROOT_DIR%\sunoguard-ml\artifacts\release\v1.1.0-pump\CHECKSUMS.sha256" (
+    echo [Notice] Optional v1.1.0-pump bundle not found; starting with v1.0.0 fan/slider models only.
+)
 
 for /f "delims=" %%I in ('wsl wslpath -a "%ROOT_DIR%"') do set "WSL_ROOT=%%I"
 if "%WSL_ROOT%"=="" goto :wsl_failed

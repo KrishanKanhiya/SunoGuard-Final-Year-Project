@@ -30,6 +30,7 @@ services:
       SUNOGUARD_API_KEYS: ${SUNOGUARD_API_KEYS:-change-me-in-production}
       SUNOGUARD_CORS_ORIGINS: ${SUNOGUARD_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}
       SUNOGUARD_RELEASE_DIR: /app/sunoguard-ml/artifacts/release/v1.0.0
+      SUNOGUARD_EXTRA_RELEASE_DIRS: /app/sunoguard-ml/artifacts/release/v1.1.0-pump
       SUNOGUARD_UPLOAD_DIR: /data/uploads
       SUNOGUARD_PLOTS_DIR: /data/plots
       SUNOGUARD_USE_ONNX: "true"

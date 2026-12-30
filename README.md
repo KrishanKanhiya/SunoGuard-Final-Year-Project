@@ -1,6 +1,6 @@
 # SunoGuard AI — Intelligent Acoustic Machine Monitoring Platform
 
-> **Listen to Machines. Detect Problems Early.** · *Last Updated: 2026-12-25*
+> **Listen to Machines. Detect Problems Early.** · *Last Updated: 2026-12-29*
 
 SunoGuard AI is an end-to-end, unsupervised machine-sound anomaly detection and predictive maintenance platform. Models are trained exclusively on normal operating audio with **PyTorch + Librosa**, served via a **FastAPI + PostgreSQL/SQLite** backend (`backend/`), and operated through a reverse-proxied **React + TypeScript** industrial web console (`frontend/`).
 
@@ -21,13 +21,14 @@ SunoGuard-Final-Year-Project/
 │   ├── public/          # favicon.svg
 │   ├── e2e/             # Playwright full-stack E2E suite on held-out MIMII WAV clips
 │   └── vite.config.ts, Dockerfile, nginx.conf.template, vitest.config.ts, .env.example
-└── sunoguard-ml/        # ML training, evaluation, ONNX export & v1.0.0 release models
-    ├── src/sunoguard/   # Data pipeline, log-mel DSP, DenseAE/ConvAE/CNN models, scoring, predict(), schema.sql
-    ├── configs/         # Base, Phase 1/3, ConvAE, CNNEmbedding, per-type & cross-SNR YAML configs
-    ├── artifacts/       # Released v1.0.0 bundles (8 scopes, 33/33 SHA-256 checksums, gitignored)
-    ├── docs/            # Model selection, API contract notes, phone protocol, calibration UX, runbooks
-    ├── scripts/         # Training runners, OpenAPI export/contract check, load test, release builder
-    └── tests/           # 43 pytest tests (ML unit, leakage, parity, 13 API/hardening & Phase 6/7 tests)
+├── sunoguard-ml/        # ML training, evaluation, ONNX export & v1.0.0 release models
+│   ├── src/sunoguard/   # Data pipeline, log-mel DSP, DenseAE/ConvAE/CNN models, scoring, predict(), schema.sql
+│   ├── configs/         # Base, Phase 1/3, ConvAE, CNNEmbedding, pump_0db_p3 & cross-SNR YAML configs
+│   ├── artifacts/       # Released v1.0.0 bundles (8 scopes, 33/33 SHA-256 checksums, gitignored) & pump_0db/
+│   ├── docs/            # Model selection, API contract notes, phone protocol, calibration UX, runbooks
+│   ├── scripts/         # Training runners, OpenAPI export/contract check, load test, release builder
+│   └── tests/           # 43 pytest tests (ML unit, leakage, parity, 13 API/hardening & Phase 6/7 tests)
+└── pump-ml/             # Standalone 0_dB_pump tabular ML pipeline (data audit, causal features, XGBoost, predict.py)
 ```
 
 ### Runtime Request & Auth Flow
@@ -54,7 +55,8 @@ flowchart LR
 | **Phase 4: `v1.0.0` Release** | Completed | Selected 8 `dense_ae` `per_machine_id` bundles packaged in `sunoguard-ml/artifacts/release/v1.0.0/` (`18 MB`, `33/33` SHA-256 verified, `sunoguard-ml/docs/model_selection.md`) |
 | **Phase 5: FastAPI + DB Backend** | Completed (SQLite + Docker Soak Verified) | Preloaded ONNX FastAPI (`backend/sunoguard_api/`), Alembic `0001`/`0002` (`PRAGMA foreign_keys=ON`), `13/13` API tests (**`91.40%`** coverage), SQLite load (`13.17 rps`, `437.17 ms` E2E p95), and 30-min Docker+PostgreSQL soak (**`2,617/2,617`** OK, `0%` errors, **`200.12 ms`** p95; [load_test.md](sunoguard-ml/docs/results/load_test.md)) |
 | **Phase 6: Real-Phone Tooling** | Ready for WAVs | Added `validate_phone_metadata.py`, `sunoguard ingest-phone`, `sunoguard evaluate-real`, [real_phone_protocol.md](sunoguard-ml/docs/real_phone_protocol.md), [real_phone_summary.md](sunoguard-ml/docs/results/real_phone_summary.md) *(awaiting user WAVs)* |
-| **Phase 7: ML Expansion & Ops Prep** | Tooling Ready | Added `/metrics` + `/drift`, `scripts/build_release.py`, `scripts/estimate_zenodo_sizes.py`, per-type & cross-SNR configs (`valve`/`pump`, `0/-6 dB` await user approval); [phase5_weak_models_study.md](sunoguard-ml/docs/results/phase5_weak_models_study.md) |
+| **Phase 7: `0_dB_pump` DenseAE Expansion** | Trained & Exported | `4,205` `0_dB_pump` clips (`pump_0db_p3.yaml`): `AUC_arith = 0.7856`, `F1 = 0.6648` (`pump/id_04 = 0.9833`), 4 ONNX/TorchScript bundles in `artifacts/pump_0db/` ([evaluation_report.md](sunoguard-ml/reports/pump_0db/per_machine_id/dense_ae/evaluation_report.md)); `v1.0.0` untouched |
+| **Standalone `pump-ml/` Pipeline** | Completed | 8-phase tabular acoustic pipeline on `0_dB_pump` (`58` causal features, chronological 70/15/15 split, 0 leakage, tuned XGBoost `Test ROC-AUC = 0.8690`, `pump_pipeline_bundle.joblib`, `predict.py`, `1/1` pytest passed; [pump-ml/README.md](pump-ml/README.md)) |
 | **Release Hardening & Docs** | Completed | `20/20` Vitest + `2/2` Playwright (4 held-out clips, responsive, `@axe-core/playwright`), `0` `dist/` secrets, `0` prod `npm audit` vulns, GitHub Actions CI green ([run `52114209188`](https://github.com/KrishanKanhiya/SunoGuard-Final-Year-Project/actions/runs/52114209188)), [SECURITY.md](SECURITY.md), [MODEL_CARD.md](MODEL_CARD.md), [LICENSE](LICENSE), [NOTICE](NOTICE), [DEMO_CHECKLIST.md](docs/DEMO_CHECKLIST.md) |
 
 ---
@@ -86,9 +88,20 @@ flowchart LR
 | `slider/id_04` | 0.9955 | 0.9765 | 0.9889 | 0.200787 / 0.252052 | 0.7948 / +237.05% | 53 *(small `n_val`)* |
 | `slider/id_06` | 0.9630 | 0.8051 | 0.9419 | 0.270632 / 0.354911 | 0.9542 / +156.02% | 53 *(small `n_val`)* |
 
----
+### `v1.1.0-pump` Scopes (`sunoguard-ml/artifacts/release/v1.1.0-pump/`, `mean` Scoring, Experiment 1 Final Half)
+> Tested only on MIMII `0 dB` recordings. Not validated on real phones or other pumps.
 
-## 4. Connected Platform Features
+| Scope (`0 dB`) | `final` (N / Abn) | Warn / Crit Thresholds | ROC-AUC (`mean`) | pAUC@0.1 | Precision | Recall | F1 | FPR | Reliability |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `pump/id_00` | `50 / 72` | 0.276607 / 0.315817 | 0.7186 | 0.6520 | 0.8889 | 0.2222 | 0.3556 | 0.0400 | `low_reliability` *(Healthy does not rule out a fault)* |
+| `pump/id_02` | `51 / 55` | 0.224818 / 0.260011 | 0.6103 | 0.6563 | 1.0000 | 0.2545 | 0.4058 | 0.0000 | `low_reliability` *(Healthy does not rule out a fault)* |
+| `pump/id_04` | `35 / 50` | 0.349326 / 0.418816 | **1.0000** | **1.0000** | **1.0000** | **0.9800** | **0.9899** | **0.0000** | Standard (`mimii_0db_only`) |
+| `pump/id_06` | `52 / 51` | 0.154747 / 0.185043 | 0.8725 | 0.7400 | 0.9500 | 0.3725 | 0.5352 | 0.0192 | `low_reliability` *(Healthy does not rule out a fault)* |
+| **Aggregate (`mean` vs `top_k=0.10`)** | — | — | **0.8004** *(vs 0.7602)* | **0.7621** *(vs 0.7363)* | — | — | **0.5716** *(vs 0.5481)* | — | — |
+
+- **12-Clip Browser vs Direct API Parity (Post-`.wav` Fix):** After preserving native `.wav` bytes on upload, all 12 tested clips (`8` `0_dB_pump` + `2` `fan/id_00` + `2` `slider/id_00`) matched direct API scores to 6 decimal places (`pump/id_00` `0.252356`/`0.279897`, `id_02` `0.157073`/`0.288165`, `id_04` `0.266589`/`0.371440`, `id_06` `0.109705` normal and `0.116038` abnormal miss [`Healthy`], `fan/id_00` `0.115664`/`0.147019`, `slider/id_00` `0.136560`/`0.802299`).
+
+---
 
 ### Backend (`backend/sunoguard_api/`)
 - Preloads `v1.0.0` ONNX bundles once during FastAPI `lifespan` startup with SHA-256 verification (`33/33` files).
@@ -98,29 +111,25 @@ flowchart LR
 
 ### Frontend (`frontend/`)
 - **Operator Console (`/login`, `/register`, `/dashboard`):** Split-screen session UI (`X-API-Key` injected server-side by `/api` proxy), KPI cards, Machine Health Overview donut chart, dual-axis performance trends, Recent Anomalies table, and Recent Activity feed.
-- **Machines & Calibration (`/machines`, `/machines/:id`):** Registry restricted to supported `v1.0.0` categories (`fan`/`slider`, `id_00/02/04/06`; `valve`/`pump` marked unsupported), scope caution badges, rolling `/drift` alerts with re-calibrate CTA, and 3–5 minute healthy calibration wizard (explicit healthy-only confirmation, before/after thresholds diff, and rollback).
-- **Sound Analysis Lab (`/analysis`):** Real microphone recording (`MediaRecorder` -> 16 kHz mono PCM WAV) and client-validated `.wav` upload (`<= 15 MB`, `>= 0.5 s`, `<= 120 s`, non-silence), upload progress + cancel, `WaveSurfer.js` waveform, Hann-windowed 1024-pt STFT spectrogram `<canvas>`, real FFT frequency spectrum, radial `CircularScoreGauge`, and per-frame reconstruction MSE chart.
+- **Machines & Calibration (`/machines`, `/machines/:id`):** Registry supporting `v1.0.0` (`fan`/`slider`, `id_00/02/04/06`) and `v1.1.0-pump` (`pump`, `id_00/02/04/06`; `valve` marked unsupported), scope caution & `low_reliability` warnings (`pump/id_00`, `id_02`, `id_06` — Healthy does not rule out a fault), rolling `/drift` alerts with re-calibrate CTA, and 3–5 minute healthy calibration wizard (explicit healthy-only confirmation, before/after thresholds diff, and rollback).
+- **Sound Analysis Lab (`/analysis`):** Real microphone recording (`MediaRecorder` -> 16 kHz mono PCM WAV) and client-validated `.wav` upload (`<= 15 MB`, `>= 0.5 s`, `<= 120 s`, non-silence; native `.wav` files are sent to `/v1/analyze` byte-for-byte unchanged, avoiding Web Audio double-resampling, while mic/non-WAV inputs transcode to 16 kHz mono WAV — mic/non-WAV paths are not field-validated), upload progress + cancel, `WaveSurfer.js` waveform, Hann-windowed 1024-pt STFT spectrogram `<canvas>`, real FFT frequency spectrum, radial `CircularScoreGauge`, and per-frame reconstruction MSE chart.
 - **History, Reports, Alerts & Diagnostics (`/history`, `/reports`, `/alerts`, `/models`, `/settings`):** Local-timezone history, printable JSON/PDF reports separating Anomaly MSE Score from `0–100` Health Index, optimistic alert acknowledgment with rollback, `/v1/models` weak-scope disclosures, and `/v1/health` + `/v1/ready` status indicator.
 
 ---
 
 ## 5. Quick Start
 
-### Prerequisite: Obtaining Model Artifacts (`sunoguard-ml/artifacts/release/v1.0.0/`)
-`sunoguard-ml/artifacts/` is gitignored because it holds binary ONNX/TorchScript weights (`~18 MB` for `v1.0.0`). Before running Options A, B, or C on a fresh clone:
+### Prerequisite: Obtaining Model Artifacts (`v1.0.0` & `v1.1.0-pump`)
+`sunoguard-ml/artifacts/` is gitignored because it holds binary ONNX/TorchScript weights (`~18 MB` for `v1.0.0`, `~9 MB` for `v1.1.0-pump`). Before running Options A, B, or C on a fresh clone:
 
-1. **Option 1 — Release Bundle (Recommended):** Download the `v1.0.0` release archive (or copy `sunoguard-ml/artifacts/release/v1.0.0/`) into `sunoguard-ml/artifacts/release/v1.0.0/`.
-2. **Option 2 — Build from Source (requires MIMII `6 dB` `fan` + `slider` dataset):**
-   ```bash
-   cd sunoguard-ml
-   source ~/.venvs/sunoguard/bin/activate
-   make download CONFIG=configs/fan_slider_6db.yaml
-   make fan-slider-prep
-   make fan-slider-train
-   ```
-3. **Verify Release Checksums (mandatory — must report `33/33` OK):**
+1. **Option 1 — Release Bundles (Recommended):** Download/copy `sunoguard-ml/artifacts/release/v1.0.0/` (`fan` + `slider`) and `sunoguard-ml/artifacts/release/v1.1.0-pump/` (`pump`).
+2. **Option 2 — Build from Source:**
+   - For `v1.0.0` (`fan` + `slider`): `make download CONFIG=configs/fan_slider_6db.yaml && make fan-slider-prep && make fan-slider-train`
+   - For `v1.1.0-pump` (`0 dB` `pump`): place `0_dB_pump` in `sunoguard-ml/data/raw/`, run `pump_0db_p3.yaml` prep/train/export, then `python scripts/build_pump_v110_release.py`
+3. **Verify Release Checksums (mandatory — `33/33` for `v1.0.0` and `17/17` for `v1.1.0-pump`):**
    ```bash
    (cd sunoguard-ml/artifacts/release/v1.0.0 && sha256sum -c CHECKSUMS.sha256)
+   (cd sunoguard-ml/artifacts/release/v1.1.0-pump && sha256sum -c CHECKSUMS.sha256)
    ```
 
 ### Option A — One-Click Windows Launcher (Recommended)
@@ -183,6 +192,6 @@ docker compose up --build
 - **Limitations & Future Work:**
   - **Scope:** Only `6 dB` `fan` and `slider` (`id_00/02/04/06`) are released in `v1.0.0`; `valve`, `pump`, and `0 dB` / `-6 dB` SNR regimes require Phase 7 training.
   - **Weak Clean Scopes & Small Validation Sets:** `fan/id_00` (`AUC 0.8203`, `F1 0.4176`) and `fan/id_04` (`pAUC 0.6923`, `F1 0.5812`) have lower clean separation; `slider/id_04` and `slider/id_06` have `n_val = 53`.
-  - **On-Site Calibration & Real-Phone Study:** Simulated phone drift is `+82.57%` to `+237.05%`; real-phone field validation is **NOT RUN** yet (awaiting physical smartphone WAV recordings per [real_phone_protocol.md](sunoguard-ml/docs/real_phone_protocol.md)).
-  - **Remote CI & PostgreSQL Soak:** Both are verified — 30-min Docker Compose PostgreSQL soak passed (`2,617/2,617` OK, `0%` errors, `200.12 ms` p95; [load_test.md](sunoguard-ml/docs/results/load_test.md)) and GitHub Actions CI is green ([run `52114209188`](https://github.com/KrishanKanhiya/SunoGuard-Final-Year-Project/actions/runs/52114209188)).
+  - **On-Site Calibration, Mic/Non-WAV & Real-Phone Study:** Simulated phone drift is `+82.57%` to `+237.05%`; real-phone field validation is **NOT RUN** yet (awaiting physical smartphone WAV recordings per [real_phone_protocol.md](sunoguard-ml/docs/real_phone_protocol.md)). In-browser microphone and non-WAV transcoding paths are not field-validated on real hardware/codecs.
+  - **Remote CI & Docker Compose Status:** GitHub Actions CI is green ([run `52116597363`](https://github.com/KrishanKanhiya/SunoGuard-Final-Year-Project/actions/runs/52116597363)). The earlier 30-min Docker Compose PostgreSQL soak passed (`2,617/2,617` OK, `0%` errors, `200.12 ms` p95; [load_test.md](sunoguard-ml/docs/results/load_test.md)), **but Docker Compose is untested after the `v1.1.0-pump` and `Dockerfile.api` CPU-torch changes** due to low free disk space on Windows `C:`.
 - **Further Docs:** See [DEMO_CHECKLIST.md](docs/DEMO_CHECKLIST.md), [frontend_integration.md](sunoguard-ml/docs/frontend_integration.md), [api_contract_notes.md](sunoguard-ml/docs/api_contract_notes.md), [load_test.md](sunoguard-ml/docs/results/load_test.md), [phase5_weak_models_study.md](sunoguard-ml/docs/results/phase5_weak_models_study.md), and [CHANGELOG.md](sunoguard-ml/CHANGELOG.md).
