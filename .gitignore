@@ -21,12 +21,25 @@ venv/
 sunoguard-ml/data/raw/
 sunoguard-ml/data/cache/
 sunoguard-ml/data/manifests/
+sunoguard-ml/data/manifests_pump_0db/
 sunoguard-ml/data/splits/
+sunoguard-ml/data/splits_pump_0db/
+sunoguard-ml/data/real_phone/wavs/
+sunoguard-ml/.coverage
 sunoguard-ml/artifacts/*
 !sunoguard-ml/artifacts/.gitkeep
 sunoguard-ml/reports/*.png
 sunoguard-ml/reports/**/*.png
 sunoguard-ml/reports/**/*.html
+backend/artifacts/
+
+# Standalone pump-ml runtime/data/binary artifacts
+pump-ml/.venv/
+pump-ml/data/*.parquet
+pump-ml/data/*.csv
+pump-ml/models/*.joblib
+pump-ml/reports/*.csv
+pump-ml/reports/*.png
 
 # Node / Frontend
 frontend/node_modules/
