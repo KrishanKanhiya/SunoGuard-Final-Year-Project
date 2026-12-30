@@ -9,6 +9,7 @@ import { ToastViewport } from '@/components/ui/ToastViewport';
 import { AlertsPage } from '@/pages/AlertsPage';
 import { AnalysisPage } from '@/pages/AnalysisPage';
 import { MachineDetailPage } from '@/pages/MachineDetailPage';
+import { sunoguardApi } from '@/services/api/sunoguard';
 import { encodeMonoFloat32ToWav } from '@/services/audio/wavEncoder';
 
 vi.mock('@/components/audio/WaveformPlayer', () => ({
@@ -214,6 +215,52 @@ describe('Phase 3 Hardening: Mic, Upload Validation, Cancel & API Failures', () 
     });
   });
 
+  it('sends uploaded .wav files to the backend byte-for-byte unchanged', async () => {
+    const spy = vi.spyOn(sunoguardApi, 'analyzeAudio').mockResolvedValue({
+      analysis_id: '99999999-9999-4999-8999-999999999999',
+      recording_id: '44444444-4444-4444-8444-444444444444',
+      machine_id: weakScopeMachine.id,
+      machine_type: 'fan',
+      machine_model_id: 'id_00',
+      model_version: 'dense_ae-fan_id_00-5a2bfe25',
+      anomaly_score: 0.1157,
+      health_score: 94.7,
+      status: 'Healthy',
+      warning_threshold: 0.1447,
+      critical_threshold: 0.1736,
+      per_frame_errors: [0.11, 0.12],
+      calibration_state: 'calibrated',
+      confidence: 'standard_weak_scope',
+      alert_raised: false,
+      alert_id: null,
+      duration_s: 1.0,
+      n_chunks: 1,
+      latency_ms: 42.0,
+      recording_name: 'exact_orig.wav',
+      created_at: new Date().toISOString(),
+    });
+
+    const origFile = makeSineWavFile('exact_orig.wav', 1.0, 0.2);
+    const origBytes = new Uint8Array(await new Response(origFile).arrayBuffer());
+
+    const { container } = renderAnalysis();
+    await waitFor(() => expect(screen.getByText(/Weak Fan #00/i)).toBeInTheDocument());
+
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [origFile] } });
+    await waitFor(() => expect(screen.getByText(/Ready to evaluate/i)).toBeInTheDocument());
+
+    fireEvent.click(screen.getByRole('button', { name: /Analyse Machine Sound/i }));
+    await waitFor(() => expect(screen.getByText(/Backend AI Inference Result/i)).toBeInTheDocument());
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    const uploadedFile = spy.mock.calls[0][0].file;
+    expect(uploadedFile).toBe(origFile);
+    const uploadedBytes = new Uint8Array(await new Response(uploadedFile).arrayBuffer());
+    expect(Array.from(uploadedBytes)).toEqual(Array.from(origBytes));
+    spy.mockRestore();
+  });
+
   it.each([
     { status: 413, detail: 'Payload too large', expected: /Audio file exceeds the 15 MB upload size limit/i },
     { status: 415, detail: 'Unsupported media format', expected: /Unsupported media format/i },
@@ -392,7 +439,7 @@ describe('Phase 3 Hardening: Alerts Rollback, Calibration Rollback & Unsupported
     });
   });
 
-  it('shows unsupported state when selecting valve or pump in MachineFormModal', async () => {
+  it('shows v1.1.0-pump support with low-reliability notice and keeps valve unsupported in MachineFormModal', async () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
@@ -403,7 +450,8 @@ describe('Phase 3 Hardening: Alerts Rollback, Calibration Rollback & Unsupported
 
     const selects = screen.getAllByRole('combobox');
     fireEvent.change(selects[0], { target: { value: 'pump' } });
-    expect(screen.getByText(/Not supported yet in v1\.0\.0/i)).toBeInTheDocument();
+    expect(screen.getByText(/Released v1\.1\.0-pump/i)).toBeInTheDocument();
+    expect(screen.getByText(/Healthy does not rule out a fault/i)).toBeInTheDocument();
 
     fireEvent.change(selects[0], { target: { value: 'valve' } });
     expect(screen.getByText(/Not supported yet in v1\.0\.0/i)).toBeInTheDocument();

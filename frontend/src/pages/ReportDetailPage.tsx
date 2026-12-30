@@ -20,6 +20,7 @@ import { useToastStore } from '@/components/ui/ToastViewport';
 import { useAnalysesQuery, useAnalysisQuery, useMachineQuery } from '@/hooks/useSunoGuardData';
 import { formatDuration, formatTimestamp } from '@/lib/utils';
 import { useAudioSessionStore } from '@/stores/useAppStore';
+import { getScopeWarnings } from '@/utils/scopeWarnings';
 
 function mapClassificationLabel(status: string): string {
   if (status === 'Healthy') return 'Healthy Acoustic Pattern';
@@ -74,8 +75,11 @@ export function ReportDetailPage() {
     }
     if (a.confidence === 'standard_weak_scope') {
       notes.push(
-        `Scope ${a.machine_type}/${a.machine_model_id} is flagged for lower baseline separability (weak_clean_auc); corroborate single-clip scores with multi-clip trend inspection.`
+        `Scope ${a.machine_type}/${a.machine_model_id} is flagged for lower baseline separability; corroborate single-clip scores with multi-clip trend inspection.`
       );
+    }
+    for (const warnText of getScopeWarnings(a.machine_type, a.machine_model_id)) {
+      notes.push(warnText);
     }
     return notes;
   }, [a]);
@@ -179,6 +183,14 @@ export function ReportDetailPage() {
               Machine: <strong>{a.machine_name}</strong> ({a.machine_type}/{a.machine_model_id}) · Model:{' '}
               <span className="font-mono">{a.model_version}</span> · Calibration: {a.calibration_state}
             </p>
+            {getScopeWarnings(a.machine_type, a.machine_model_id).map((warnText) => (
+              <div
+                key={warnText}
+                className="mt-1.5 rounded border border-status-warning/40 bg-status-warning/10 px-2.5 py-1 text-[11px] text-status-warning"
+              >
+                {warnText}
+              </div>
+            ))}
           </div>
 
           <div className="flex flex-wrap items-center gap-6 font-mono">
