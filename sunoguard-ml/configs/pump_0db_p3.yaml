@@ -1,0 +1,31 @@
+base_config: fan_slider_6db_p3.yaml
+
+project:
+  name: sunoguard-pump-0db-phase3
+  seed: 42
+  deterministic: true
+  device: auto
+  num_workers: 0
+
+paths:
+  data_root: data/raw
+  manifest_path: data/manifests_pump_0db/manifest.parquet
+  splits_dir: data/splits_pump_0db
+  cache_dir: artifacts/pump_0db/cache
+  artifacts_dir: artifacts/pump_0db
+  reports_dir: reports/pump_0db
+  mlflow_tracking_uri: sqlite:///artifacts/pump_0db/mlruns.db
+
+download:
+  zenodo_record_id: "3384388"
+  machine_types: ["pump"]
+  snr_dbs: [0]
+  verify_checksum: true
+  resume: true
+  extract: true
+  timeout_s: 60
+
+evaluation:
+  run_cross_snr: false
+  run_ablations: false
+  run_phone_stress_test: true
