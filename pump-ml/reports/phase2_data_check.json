@@ -1,0 +1,146 @@
+{
+  "local_pump_ml_data_files": [],
+  "source_dataset": "C:\\Users\\krish\\OneDrive\\Attachments\\Desktop\\Final project\\sunoguard-ml\\data\\raw\\0_dB_pump",
+  "total_files": 4205,
+  "columns": [
+    "rel_path",
+    "machine_id",
+    "label",
+    "seq_num",
+    "sample_rate",
+    "n_channels",
+    "duration_s",
+    "rms_ch0",
+    "peak_ch0",
+    "std_ch0",
+    "nan_count",
+    "is_silent",
+    "is_stuck",
+    "is_clipped",
+    "file_hash",
+    "read_error"
+  ],
+  "dtypes": {
+    "rel_path": "str",
+    "machine_id": "str",
+    "label": "str",
+    "seq_num": "int64",
+    "sample_rate": "int64",
+    "n_channels": "int64",
+    "duration_s": "float64",
+    "rms_ch0": "float64",
+    "peak_ch0": "float64",
+    "std_ch0": "float64",
+    "nan_count": "int64",
+    "is_silent": "bool",
+    "is_stuck": "bool",
+    "is_clipped": "bool",
+    "file_hash": "str",
+    "read_error": "str"
+  },
+  "missing_values": {},
+  "duplicate_file_hashes": 0,
+  "read_errors": 0,
+  "silent_clips": 0,
+  "stuck_zero_std_clips": 0,
+  "clipped_peak_clips": 0,
+  "nan_audio_samples": 0,
+  "sample_rates": {
+    "16000": 4205
+  },
+  "channels": {
+    "8": 4205
+  },
+  "duration_min_max_s": [
+    10.0,
+    10.0
+  ],
+  "overall_class_balance": {
+    "normal": 3749,
+    "abnormal": 456
+  },
+  "per_id_class_balance": {
+    "id_00": {
+      "abnormal": 143,
+      "normal": 1006
+    },
+    "id_02": {
+      "abnormal": 111,
+      "normal": 1005
+    },
+    "id_04": {
+      "abnormal": 100,
+      "normal": 702
+    },
+    "id_06": {
+      "abnormal": 102,
+      "normal": 1036
+    }
+  },
+  "sequence_gaps": [
+    {
+      "machine_id": "id_00",
+      "label": "abnormal",
+      "count": 143,
+      "seq_min": 0,
+      "seq_max": 142,
+      "missing_seq_numbers": 0
+    },
+    {
+      "machine_id": "id_00",
+      "label": "normal",
+      "count": 1006,
+      "seq_min": 0,
+      "seq_max": 1005,
+      "missing_seq_numbers": 0
+    },
+    {
+      "machine_id": "id_02",
+      "label": "abnormal",
+      "count": 111,
+      "seq_min": 0,
+      "seq_max": 110,
+      "missing_seq_numbers": 0
+    },
+    {
+      "machine_id": "id_02",
+      "label": "normal",
+      "count": 1005,
+      "seq_min": 0,
+      "seq_max": 1004,
+      "missing_seq_numbers": 0
+    },
+    {
+      "machine_id": "id_04",
+      "label": "abnormal",
+      "count": 100,
+      "seq_min": 0,
+      "seq_max": 99,
+      "missing_seq_numbers": 0
+    },
+    {
+      "machine_id": "id_04",
+      "label": "normal",
+      "count": 702,
+      "seq_min": 0,
+      "seq_max": 701,
+      "missing_seq_numbers": 0
+    },
+    {
+      "machine_id": "id_06",
+      "label": "abnormal",
+      "count": 102,
+      "seq_min": 0,
+      "seq_max": 101,
+      "missing_seq_numbers": 0
+    },
+    {
+      "machine_id": "id_06",
+      "label": "normal",
+      "count": 1036,
+      "seq_min": 0,
+      "seq_max": 1035,
+      "missing_seq_numbers": 0
+    }
+  ]
+}
