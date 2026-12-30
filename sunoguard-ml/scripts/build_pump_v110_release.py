@@ -1,11 +1,11 @@
-"""Package existing 0_dB_pump exported models into artifacts/release/v1.1.0-pump/ with mean scoring."""
+"""Package 0_dB_pump exported models into artifacts/release/v1.1.0-pump/ with mean scoring."""
 
 from __future__ import annotations
 
 import hashlib
 import json
 import shutil
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -28,8 +28,10 @@ def main() -> None:
     ml_root = Path(__file__).resolve().parents[1]
     src_export_root = ml_root / "artifacts/pump_0db/exported/per_machine_id/dense_ae"
     release_dir = ml_root / "artifacts/release/v1.1.0-pump"
-    splits = json.loads((ml_root / "data/splits_pump_0db/splits.json").read_text(encoding="utf-8"))
-    exp1_final = json.loads((ml_root / "reports/pump_0db_exp1/exp1_final_results.json").read_text(encoding="utf-8"))
+    splits_path = ml_root / "data/splits_pump_0db/splits.json"
+    exp1_path = ml_root / "reports/pump_0db_exp1/exp1_final_results.json"
+    splits = json.loads(splits_path.read_text(encoding="utf-8"))
+    exp1_final = json.loads(exp1_path.read_text(encoding="utf-8"))
 
     if release_dir.exists():
         shutil.rmtree(release_dir)
@@ -45,13 +47,16 @@ def main() -> None:
         dst_bundle = release_dir / "models" / "pump" / pid
         shutil.copytree(src_bundle, dst_bundle)
 
-        # Compute val_normal mean-aggregated thresholds using the existing ONNX bundle
         orig_bundle = load_bundle(src_bundle, load_onnx=True, load_torchscript=False)
         val_entries = splits["per_machine_id"][scope]["val"]
         val_scores = np.array(
             [
                 aggregate_unit_scores(
-                    np.asarray(predict_with_bundle(ml_root / "data/raw" / x["path"], orig_bundle)["per_frame_errors"]),
+                    np.asarray(
+                        predict_with_bundle(
+                            ml_root / "data/raw" / x["path"], orig_bundle
+                        )["per_frame_errors"]
+                    ),
                     aggregation="mean",
                     top_k_percent=100.0,
                 )
@@ -61,7 +66,6 @@ def main() -> None:
         )
         thr = CalibratedThresholds.fit(val_scores, cal_cfg)
 
-        # Update model_card.json in v1.1.0-pump only
         card_path = dst_bundle / "model_card.json"
         card = json.loads(card_path.read_text(encoding="utf-8"))
         card["scoring_config"]["aggregation"] = "mean"
@@ -112,7 +116,7 @@ def main() -> None:
 
     manifest = {
         "release_version": "1.1.0-pump",
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": datetime.now(UTC).isoformat(),
         "dataset": {
             "name": "MIMII (Hitachi) 0 dB Pump",
             "zenodo_record_id": "3384388",
@@ -127,15 +131,16 @@ def main() -> None:
         },
         "models": models_manifest,
     }
-    (release_dir / "release_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    manifest_out = json.dumps(manifest, indent=2) + "\n"
+    (release_dir / "release_manifest.json").write_text(manifest_out, encoding="utf-8")
 
-    # Generate CHECKSUMS.sha256
     checksum_lines = []
     for p in sorted(release_dir.rglob("*")):
         if p.is_file() and p.name != "CHECKSUMS.sha256":
             rel = str(p.relative_to(release_dir)).replace("\\", "/")
             checksum_lines.append(f"{_sha256_file(p)}  {rel}")
-    (release_dir / "CHECKSUMS.sha256").write_text("\n".join(checksum_lines) + "\n", encoding="utf-8")
+    chk_out = "\n".join(checksum_lines) + "\n"
+    (release_dir / "CHECKSUMS.sha256").write_text(chk_out, encoding="utf-8")
 
     print(f"Built {release_dir} with {len(checksum_lines)} checksummed files.")
 

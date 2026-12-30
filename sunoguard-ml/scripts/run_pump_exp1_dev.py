@@ -19,6 +19,7 @@ METHODS = [
     ("top_k=0.25", "top_k", 25.0),
     ("top_k=0.10", "top_k", 10.0),
 ]
+PUMP_IDS = ["id_00", "id_02", "id_04", "id_06"]
 
 
 def main() -> None:
@@ -27,10 +28,9 @@ def main() -> None:
     out_dir = ml_root / "reports/pump_0db_exp1"
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Stratified 50/50 split of test -> dev half and final half (seed=42, per pump ID)
     split_path = out_dir / "test_dev_final_split.json"
     dev_final_splits: dict[str, dict[str, list[dict[str, Any]]]] = {}
-    for pid in ["id_00", "id_02", "id_04", "id_06"]:
+    for pid in PUMP_IDS:
         scope = f"pump/{pid}"
         test_entries = splits["per_machine_id"][scope]["test"]
         labels = np.array([int(x["label"]) for x in test_entries])
@@ -42,11 +42,10 @@ def main() -> None:
         }
     split_path.write_text(json.dumps(dev_final_splits, indent=2), encoding="utf-8")
 
-    # 2. Extract per-frame errors once on val_normal and dev half ONLY (never touch final half)
     cal_cfg = CalibrationConfig(method="mean_std", std_warning_k=1.5, std_critical_k=3.0)
     results_by_method: dict[str, dict[str, Any]] = {m[0]: {} for m in METHODS}
 
-    for pid in ["id_00", "id_02", "id_04", "id_06"]:
+    for pid in PUMP_IDS:
         scope = f"pump/{pid}"
         bundle = load_bundle(
             ml_root / f"artifacts/pump_0db/exported/per_machine_id/dense_ae/pump__{pid}",
@@ -57,22 +56,32 @@ def main() -> None:
         dev_entries = dev_final_splits[scope]["dev"]
 
         val_frames = [
-            np.asarray(predict_with_bundle(ml_root / "data/raw" / x["path"], bundle)["per_frame_errors"])
+            np.asarray(
+                predict_with_bundle(ml_root / "data/raw" / x["path"], bundle)["per_frame_errors"]
+            )
             for x in val_entries
         ]
         dev_frames = [
-            np.asarray(predict_with_bundle(ml_root / "data/raw" / x["path"], bundle)["per_frame_errors"])
+            np.asarray(
+                predict_with_bundle(ml_root / "data/raw" / x["path"], bundle)["per_frame_errors"]
+            )
             for x in dev_entries
         ]
         y_dev = np.array([int(x["label"]) for x in dev_entries], dtype=int)
 
         for method_name, agg_mode, top_k_pct in METHODS:
             val_scores = np.array(
-                [aggregate_unit_scores(f, aggregation=agg_mode, top_k_percent=top_k_pct) for f in val_frames]
+                [
+                    aggregate_unit_scores(f, aggregation=agg_mode, top_k_percent=top_k_pct)
+                    for f in val_frames
+                ]
             )
             thr = CalibratedThresholds.fit(val_scores, cal_cfg)
             dev_scores = np.array(
-                [aggregate_unit_scores(f, aggregation=agg_mode, top_k_percent=top_k_pct) for f in dev_frames]
+                [
+                    aggregate_unit_scores(f, aggregation=agg_mode, top_k_percent=top_k_pct)
+                    for f in dev_frames
+                ]
             )
             y_pred = (dev_scores >= thr.warning_threshold).astype(int)
             auc = float(roc_auc_score(y_dev, dev_scores))
@@ -95,11 +104,10 @@ def main() -> None:
                 "fpr": round(fpr, 4),
             }
 
-    # Aggregate mean across 4 pump IDs per method
     summary: dict[str, Any] = {"methods": results_by_method, "aggregates": {}}
     for method_name, _, _ in METHODS:
-        aucs = [results_by_method[method_name][f"pump/{pid}"]["roc_auc"] for pid in ["id_00", "id_02", "id_04", "id_06"]]
-        f1s = [results_by_method[method_name][f"pump/{pid}"]["f1"] for pid in ["id_00", "id_02", "id_04", "id_06"]]
+        aucs = [results_by_method[method_name][f"pump/{pid}"]["roc_auc"] for pid in PUMP_IDS]
+        f1s = [results_by_method[method_name][f"pump/{pid}"]["f1"] for pid in PUMP_IDS]
         summary["aggregates"][method_name] = {
             "mean_roc_auc": round(float(np.mean(aucs)), 4),
             "harm_roc_auc": round(float(len(aucs) / np.sum(1.0 / np.clip(aucs, 1e-8, None))), 4),
@@ -112,21 +120,35 @@ def main() -> None:
         "# Experiment 1 — Dev Half Comparison (No Retraining, Final Half Untouched)",
         "",
         "## Per-Pump ID Results (Dev Half Only)",
-        "| Pump ID | Method | `dev` (N / Abn) | Warn Thr | Crit Thr | ROC-AUC | pAUC@0.1 | Prec | Rec | F1 | FPR |",
+        "| Pump ID | Method | `dev` (N / Abn) | Warn Thr | Crit Thr | ROC-AUC "
+        "| pAUC@0.1 | Prec | Rec | F1 | FPR |",
         "| :--- | :--- | :---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
-    for pid in ["id_00", "id_02", "id_04", "id_06"]:
+    for pid in PUMP_IDS:
         scope = f"pump/{pid}"
         for method_name, _, _ in METHODS:
             r = results_by_method[method_name][scope]
             lines.append(
-                f"| `{scope}` | `{method_name}` | {r['n_dev_normal']} / {r['n_dev_abnormal']} | {r['warning_threshold']:.6f} | {r['critical_threshold']:.6f} | {r['roc_auc']:.4f} | {r['pauc_0_1']:.4f} | {r['precision']:.4f} | {r['recall']:.4f} | {r['f1']:.4f} | {r['fpr']:.4f} |"
+                f"| `{scope}` | `{method_name}` | {r['n_dev_normal']} / {r['n_dev_abnormal']} "
+                f"| {r['warning_threshold']:.6f} | {r['critical_threshold']:.6f} "
+                f"| {r['roc_auc']:.4f} | {r['pauc_0_1']:.4f} | {r['precision']:.4f} "
+                f"| {r['recall']:.4f} | {r['f1']:.4f} | {r['fpr']:.4f} |"
             )
 
-    lines.extend(["", "## Aggregate Summary (Dev Half Only)", "| Method | Mean ROC-AUC | Harm ROC-AUC | Mean F1 |", "| :--- | ---: | ---: | ---: |"])
+    lines.extend(
+        [
+            "",
+            "## Aggregate Summary (Dev Half Only)",
+            "| Method | Mean ROC-AUC | Harm ROC-AUC | Mean F1 |",
+            "| :--- | ---: | ---: | ---: |",
+        ]
+    )
     for method_name, _, _ in METHODS:
         ag = summary["aggregates"][method_name]
-        lines.append(f"| `{method_name}` | {ag['mean_roc_auc']:.4f} | {ag['harm_roc_auc']:.4f} | {ag['mean_f1']:.4f} |")
+        lines.append(
+            f"| `{method_name}` | {ag['mean_roc_auc']:.4f} "
+            f"| {ag['harm_roc_auc']:.4f} | {ag['mean_f1']:.4f} |"
+        )
 
     (out_dir / "exp1_dev_results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))
