@@ -541,3 +541,195 @@ async def test_calibration_workflow_debounced_alerts_rollback_and_drift(tmp_path
 def test_production_cors_rejects_wildcard() -> None:
     with pytest.raises(ValueError, match="Wildcard CORS origin"):
         APISettings(environment="production", cors_origins=["*"])
+
+
+@pytest.mark.anyio
+async def test_fan_id00_calibration_lifecycle_and_alerts(tmp_path: Path) -> None:
+    """Test fan/id_00 calibration (start, clips, finalize, rollback) and alerts using v1.0.0."""
+    settings = _make_test_settings(
+        tmp_path, alert_debounce_count=2, allow_uncalibrated_alerts=False
+    )
+    app = create_app(settings)
+    headers = {"X-API-Key": "test-secret-key"}
+
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+        ) as client,
+    ):
+        m_resp = await client.post(
+            "/v1/machines",
+            headers=headers,
+            json={
+                "name": "CI Calibration Fan 00",
+                "machine_type": "fan",
+                "machine_model_id": "id_00",
+                "location": "Bay C",
+            },
+        )
+        assert m_resp.status_code == 201
+        m_json = m_resp.json()
+        assert m_json["machine_type"] == "fan"
+        assert m_json["machine_model_id"] == "id_00"
+        assert m_json["calibration_status"] == "uncalibrated"
+        machine_id = m_json["id"]
+
+        # 1. Start calibration session
+        st_resp = await client.post(
+            f"/v1/machines/{machine_id}/calibration/start",
+            headers=headers,
+            json={"device_metadata": {"mic": "CI-Test-Mic", "distance_m": 1.0}},
+        )
+        assert st_resp.status_code == 201
+        st_json = st_resp.json()
+        assert st_json["status"] == "open"
+        assert st_json["machine_id"] == machine_id
+        session_id = st_json["session_id"]
+
+        # 2. Upload 19 x 10s steady healthy clips (190s >= 180s min duration)
+        n_samp = 10 * 16000
+        t_arr = np.arange(n_samp, dtype=np.float32) / 16000.0
+        healthy_bytes = b""
+        for idx in range(19):
+            rng_c = np.random.default_rng(200 + idx)
+            steady_wave = (
+                0.03 * rng_c.standard_normal(n_samp)
+                + 0.015 * np.sin(2.0 * np.pi * 180.0 * t_arr)
+            ).astype(np.float32)
+            h_buf = io.BytesIO()
+            sf.write(h_buf, steady_wave, 16000, format="WAV", subtype="PCM_16")
+            clip_bytes = h_buf.getvalue()
+            if idx == 0:
+                healthy_bytes = clip_bytes
+
+            clip_resp = await client.post(
+                f"/v1/machines/{machine_id}/calibration/clips",
+                headers=headers,
+                data={"session_id": session_id, "label": "healthy"},
+                files={"file": (f"fan00_cal_{idx}.wav", clip_bytes, "audio/wav")},
+            )
+            assert clip_resp.status_code == 201
+            clip_json = clip_resp.json()
+            assert clip_json["session_clip_count"] == idx + 1
+            assert clip_json["session_total_duration_s"] >= (idx + 1) * 9.9
+            assert clip_json["ready_to_finalize"] is (idx >= 17)
+            assert clip_json["anomaly_score"] > 0.0
+
+        # 3. Finalize calibration and assert fitted overlay thresholds
+        fin_resp = await client.post(
+            f"/v1/machines/{machine_id}/calibration/finalize",
+            headers=headers,
+            json={"session_id": session_id},
+        )
+        assert fin_resp.status_code == 200
+        fin_json = fin_resp.json()
+        assert fin_json["calibration_status"] == "calibrated"
+        cal = fin_json["calibration"]
+        assert cal["clip_count"] == 19
+        assert cal["total_duration_s"] >= 189.0
+        assert cal["method"] == "mean_std"
+        assert cal["calibration_id"]
+        assert cal["baseline_mean"] > 0.0
+        assert cal["warning_threshold"] > cal["baseline_mean"]
+        assert cal["critical_threshold"] > cal["warning_threshold"]
+
+        detail_resp = await client.get(f"/v1/machines/{machine_id}", headers=headers)
+        assert detail_resp.status_code == 200
+        assert detail_resp.json()["calibration_status"] == "calibrated"
+        assert detail_resp.json()["active_calibration"]["calibration_id"] == cal["calibration_id"]
+
+        # 4. Healthy clip under calibrated overlay should not raise an alert
+        ok_resp = await client.post(
+            "/v1/analyze",
+            headers=headers,
+            data={"machine_id": machine_id},
+            files={"file": ("fan00_healthy.wav", healthy_bytes, "audio/wav")},
+        )
+        assert ok_resp.status_code == 201
+        ok_json = ok_resp.json()
+        assert ok_json["calibration_state"] == "calibrated"
+        assert ok_json["status"] == "Healthy"
+        assert ok_json["alert_raised"] is False
+
+        # 5. Two consecutive anomalous clips trigger debounced alert
+        t_anom = np.arange(5 * 16000, dtype=np.float32) / 16000.0
+        impulses = ((np.arange(5 * 16000) % 2000) < 40).astype(np.float32)
+        chirp = np.sin(2.0 * np.pi * (800.0 + 1200.0 * t_anom) * t_anom).astype(np.float32)
+        anom_wave = np.clip(0.8 * impulses + 0.5 * chirp, -0.95, 0.95).astype(np.float32)
+        a_buf = io.BytesIO()
+        sf.write(a_buf, anom_wave, 16000, format="WAV", subtype="PCM_16")
+        anom_bytes = a_buf.getvalue()
+
+        a1 = await client.post(
+            "/v1/analyze",
+            headers=headers,
+            data={"machine_id": machine_id},
+            files={"file": ("fan00_anom1.wav", anom_bytes, "audio/wav")},
+        )
+        assert a1.status_code == 201
+        a1_json = a1.json()
+        assert a1_json["calibration_state"] == "calibrated"
+        assert a1_json["status"] in ("Warning", "Critical")
+        assert a1_json["anomaly_score"] >= cal["warning_threshold"]
+        assert a1_json["alert_raised"] is False
+
+        a2 = await client.post(
+            "/v1/analyze",
+            headers=headers,
+            data={"machine_id": machine_id},
+            files={"file": ("fan00_anom2.wav", anom_bytes, "audio/wav")},
+        )
+        assert a2.status_code == 201
+        a2_json = a2.json()
+        assert a2_json["calibration_state"] == "calibrated"
+        assert a2_json["status"] in ("Warning", "Critical")
+        assert a2_json["anomaly_score"] >= cal["warning_threshold"]
+        assert a2_json["alert_raised"] is True
+        alert_id = a2_json["alert_id"]
+        assert alert_id is not None
+
+        # 6. Verify alert listing and acknowledgement
+        al_resp = await client.get(
+            "/v1/alerts",
+            headers=headers,
+            params={"machine_id": machine_id, "acknowledged": "false"},
+        )
+        assert al_resp.status_code == 200
+        alerts = al_resp.json()
+        assert len(alerts) == 1
+        assert alerts[0]["id"] == alert_id
+        assert alerts[0]["machine_id"] == machine_id
+        assert alerts[0]["acknowledged"] is False
+        assert alerts[0]["severity"] in ("Warning", "Critical")
+
+        ack_resp = await client.post(
+            f"/v1/alerts/{alert_id}/ack",
+            headers=headers,
+            json={"acknowledged_by": "ci_operator"},
+        )
+        assert ack_resp.status_code == 200
+        ack_json = ack_resp.json()
+        assert ack_json["acknowledged"] is True
+        assert ack_json["acknowledged_by"] == "ci_operator"
+
+        # 7. Rollback calibration and verify uncalibrated state on subsequent analysis
+        rb_resp = await client.post(
+            f"/v1/machines/{machine_id}/calibration/rollback", headers=headers
+        )
+        assert rb_resp.status_code == 200
+        rb_json = rb_resp.json()
+        assert rb_json["calibration_status"] == "uncalibrated"
+        assert rb_json["active_calibration"] is None
+
+        post_rb = await client.post(
+            "/v1/analyze",
+            headers=headers,
+            data={"machine_id": machine_id},
+            files={"file": ("fan00_post_rb.wav", anom_bytes, "audio/wav")},
+        )
+        assert post_rb.status_code == 201
+        post_rb_json = post_rb.json()
+        assert post_rb_json["calibration_state"] == "uncalibrated"
+        assert post_rb_json["alert_raised"] is False
+
