@@ -240,8 +240,16 @@ describe('Phase 3 Hardening: Mic, Upload Validation, Cancel & API Failures', () 
       created_at: new Date().toISOString(),
     });
 
+    const readFileBytes = (file: File): Promise<Uint8Array> =>
+      new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+        reader.onerror = () => reject(reader.error ?? new Error('Failed to read file bytes'));
+        reader.readAsArrayBuffer(file);
+      });
+
     const origFile = makeSineWavFile('exact_orig.wav', 1.0, 0.2);
-    const origBytes = new Uint8Array(await new Response(origFile).arrayBuffer());
+    const origBytes = await readFileBytes(origFile);
 
     const { container } = renderAnalysis();
     await waitFor(() => expect(screen.getByText(/Weak Fan #00/i)).toBeInTheDocument());
@@ -256,7 +264,7 @@ describe('Phase 3 Hardening: Mic, Upload Validation, Cancel & API Failures', () 
     expect(spy).toHaveBeenCalledTimes(1);
     const uploadedFile = spy.mock.calls[0][0].file;
     expect(uploadedFile).toBe(origFile);
-    const uploadedBytes = new Uint8Array(await new Response(uploadedFile).arrayBuffer());
+    const uploadedBytes = await readFileBytes(uploadedFile);
     expect(Array.from(uploadedBytes)).toEqual(Array.from(origBytes));
     spy.mockRestore();
   });
