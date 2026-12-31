@@ -31,6 +31,25 @@
 - **Mandatory Calibration Requirement:** Uncalibrated phone audio will produce elevated false alarms. Users **must** run **3–5 minutes (`180–300 s`)** of verified healthy on-site calibration before relying on alerts (`allow_uncalibrated_alerts=false` by default).
 
 ## 5. Out-of-Scope Uses & Ethical Notes
-- **Unsupported Equipment:** `valve`, `pump`, unknown machine IDs, and non-`6 dB` SNR operating regimes are out of scope in `v1.0.0`.
+- **Unsupported Equipment:** `valve`, unknown machine IDs, and non-`6 dB` `fan`/`slider` SNR regimes are out of scope in `v1.0.0`.
 - **Not a Mechanical Diagnosis or Safety Interlock:** Anomaly scores (`MSE`) and Health Index (`0–100`) are screening indicators, not confirmed mechanical fault diagnoses, failure probabilities, or safety-critical shutdown triggers. Always confirm with qualified maintenance personnel.
 - **Privacy:** Avoid recording human speech near machinery; uploaded WAVs are stored with UUID filenames and can be removed via `DELETE /v1/machines/{id}` or `backend/scripts/cleanup_uploads.py`.
+
+---
+
+## 6. `v1.1.0-pump` Addendum (`0 dB` MIMII Pump, `mean` Scoring, No Retraining)
+- **Release Location:** `sunoguard-ml/artifacts/release/v1.1.0-pump/` (`17/17` SHA-256 verified; `v1.0.0` remains untouched).
+- **Method:** Existing `0_dB_pump` `dense_ae` (`per_machine_id`) ONNX/TorchScript bundles using **`mean` frame aggregation** and `val_normal` `mean_std(1.5, 3.0)` thresholds.
+- **Experiment 1 Final-Half Evaluation (`top_k=0.10` vs `mean`, single run, `val_normal` thresholds):**
+  - **Aggregates (`mean` vs `top_k=0.10`):** Mean ROC-AUC **`0.8004`** (vs `0.7602`), Harmonic ROC-AUC **`0.7728`** (vs `0.7238`), Mean pAUC@0.1 **`0.7621`** (vs `0.7363`), Mean F1 **`0.5716`** (vs `0.5481`).
+
+| Scope (`0 dB` Pump) | `final` (N / Abn) | Warn / Crit Thresholds (`mean`) | ROC-AUC (`mean` / `top_k=0.10`) | pAUC@0.1 (`mean`) | Precision (`mean`) | Recall (`mean`) | F1 (`mean`) | FPR (`mean`) | Reliability Flag |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| `pump/id_00` | `50 / 72` | 0.276607 / 0.315817 | 0.7186 / 0.7228 | 0.6520 | 0.8889 | 0.2222 | 0.3556 | 0.0400 | `low_reliability` |
+| `pump/id_02` | `51 / 55` | 0.224818 / 0.260011 | 0.6103 / 0.5319 | 0.6563 | 1.0000 | 0.2545 | 0.4058 | 0.0000 | `low_reliability` |
+| `pump/id_04` | `35 / 50` | 0.349326 / 0.418816 | **1.0000** / 0.9834 | **1.0000** | **1.0000** | **0.9800** | **0.9899** | **0.0000** | Standard (`mimii_0db_only`) |
+| `pump/id_06` | `52 / 51` | 0.154747 / 0.185043 | 0.8725 / 0.8028 | 0.7400 | 0.9500 | 0.3725 | 0.5352 | 0.0192 | `low_reliability` |
+
+- **Pump Limitations:**
+  - **Tested only on MIMII `0 dB` recordings. Not validated on real phones or other pumps.**
+  - **`low_reliability` on `pump/id_00`, `pump/id_02`, and `pump/id_06`:** Recall at `val_normal` thresholds is low (`22.2%–37.3%`); **a `Healthy` result does not rule out a fault.**

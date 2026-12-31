@@ -17,12 +17,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY sunoguard-ml/pyproject.toml ./sunoguard-ml/
 COPY sunoguard-ml/src ./sunoguard-ml/src
 COPY sunoguard-ml/configs ./sunoguard-ml/configs
-COPY sunoguard-ml/artifacts/release/v1.0.0 ./sunoguard-ml/artifacts/release/v1.0.0
+COPY sunoguard-ml/artifacts/release ./sunoguard-ml/artifacts/release
 
 COPY backend/pyproject.toml backend/alembic.ini ./backend/
 COPY backend/sunoguard_api ./backend/sunoguard_api
 
-RUN pip install --upgrade pip && pip install ./sunoguard-ml ./backend \
+RUN pip install --upgrade pip \
+    && pip install "torch>=2.5.0,<2.15.0" --index-url https://download.pytorch.org/whl/cpu \
+    && pip install ./sunoguard-ml ./backend \
     && mkdir -p /data/uploads /data/plots \
     && chown -R sunoguard:sunoguard /app /data
 

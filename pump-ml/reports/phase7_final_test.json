@@ -1,0 +1,179 @@
+{
+  "overall": {
+    "test_rows": 634,
+    "normal_count": 564,
+    "abnormal_count": 70,
+    "threshold": 0.36,
+    "roc_auc": 0.869,
+    "pr_auc": 0.6187,
+    "precision": 0.3419,
+    "recall": 0.5714,
+    "f1": 0.4278,
+    "confusion_matrix": {
+      "tn": 487,
+      "fp": 77,
+      "fn": 30,
+      "tp": 40
+    }
+  },
+  "per_machine_id": {
+    "id_00": {
+      "rows": 173,
+      "abnormal": 22,
+      "roc_auc": 0.9979,
+      "precision": 1.0,
+      "recall": 0.3636,
+      "f1": 0.5333
+    },
+    "id_02": {
+      "rows": 168,
+      "abnormal": 17,
+      "roc_auc": 0.9945,
+      "precision": 0.2024,
+      "recall": 1.0,
+      "f1": 0.3366
+    },
+    "id_04": {
+      "rows": 121,
+      "abnormal": 15,
+      "roc_auc": 1.0,
+      "precision": 0.6,
+      "recall": 1.0,
+      "f1": 0.75
+    },
+    "id_06": {
+      "rows": 172,
+      "abnormal": 16,
+      "roc_auc": 0.9764,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    }
+  },
+  "top_10_features": [
+    {
+      "feature": "rms_energy_roll5_mean",
+      "importance": 0.0922
+    },
+    {
+      "feature": "mfcc_8_std",
+      "importance": 0.0815
+    },
+    {
+      "feature": "mfcc_3_std",
+      "importance": 0.0662
+    },
+    {
+      "feature": "mfcc_5_std",
+      "importance": 0.0545
+    },
+    {
+      "feature": "mfcc_1_mean_roll5_mean",
+      "importance": 0.0472
+    },
+    {
+      "feature": "is_id_04",
+      "importance": 0.0433
+    },
+    {
+      "feature": "mfcc_3_mean",
+      "importance": 0.0416
+    },
+    {
+      "feature": "spectral_bandwidth_mean",
+      "importance": 0.0406
+    },
+    {
+      "feature": "crest_factor_roll5_mean",
+      "importance": 0.0338
+    },
+    {
+      "feature": "spectral_rolloff_mean",
+      "importance": 0.031
+    }
+  ],
+  "sample_false_positives": [
+    {
+      "rel_path": "pump/id_02/normal/00000881.wav",
+      "machine_id": "id_02",
+      "seq_num": 881,
+      "target": 0,
+      "pred_prob": 0.991773784160614,
+      "pred_label": 1
+    },
+    {
+      "rel_path": "pump/id_02/normal/00000882.wav",
+      "machine_id": "id_02",
+      "seq_num": 882,
+      "target": 0,
+      "pred_prob": 0.9632400274276733,
+      "pred_label": 1
+    },
+    {
+      "rel_path": "pump/id_02/normal/00000875.wav",
+      "machine_id": "id_02",
+      "seq_num": 875,
+      "target": 0,
+      "pred_prob": 0.9616580009460449,
+      "pred_label": 1
+    },
+    {
+      "rel_path": "pump/id_02/normal/00000878.wav",
+      "machine_id": "id_02",
+      "seq_num": 878,
+      "target": 0,
+      "pred_prob": 0.9589576721191406,
+      "pred_label": 1
+    },
+    {
+      "rel_path": "pump/id_02/normal/00000873.wav",
+      "machine_id": "id_02",
+      "seq_num": 873,
+      "target": 0,
+      "pred_prob": 0.9541887044906616,
+      "pred_label": 1
+    }
+  ],
+  "sample_false_negatives": [
+    {
+      "rel_path": "pump/id_06/abnormal/00000091.wav",
+      "machine_id": "id_06",
+      "seq_num": 91,
+      "target": 1,
+      "pred_prob": 0.004491270519793034,
+      "pred_label": 0
+    },
+    {
+      "rel_path": "pump/id_00/abnormal/00000121.wav",
+      "machine_id": "id_00",
+      "seq_num": 121,
+      "target": 1,
+      "pred_prob": 0.011442504823207855,
+      "pred_label": 0
+    },
+    {
+      "rel_path": "pump/id_06/abnormal/00000095.wav",
+      "machine_id": "id_06",
+      "seq_num": 95,
+      "target": 1,
+      "pred_prob": 0.01156372856348753,
+      "pred_label": 0
+    },
+    {
+      "rel_path": "pump/id_06/abnormal/00000093.wav",
+      "machine_id": "id_06",
+      "seq_num": 93,
+      "target": 1,
+      "pred_prob": 0.01396812405437231,
+      "pred_label": 0
+    },
+    {
+      "rel_path": "pump/id_06/abnormal/00000088.wav",
+      "machine_id": "id_06",
+      "seq_num": 88,
+      "target": 1,
+      "pred_prob": 0.01896822452545166,
+      "pred_label": 0
+    }
+  ]
+}

@@ -27,8 +27,8 @@ const MACHINE_TYPES: {
   {
     value: 'pump',
     label: 'Water / Process Pump',
-    supported: false,
-    note: 'Not supported yet in v1.0.0 (upcoming Phase 7 expansion)',
+    supported: true,
+    note: 'Released v1.1.0-pump (0 dB MIMII only; low reliability on id_00, id_02, id_06)',
   },
   {
     value: 'valve',
@@ -39,10 +39,10 @@ const MACHINE_TYPES: {
 ];
 
 const MODEL_IDS: { id: string; caution?: string }[] = [
-  { id: 'id_00', caution: 'fan/id_00 has lower clean AUC (~0.82)' },
-  { id: 'id_02' },
+  { id: 'id_00', caution: 'fan/id_00 lower clean AUC (~0.82); pump/id_00 low reliability (Healthy does not rule out a fault)' },
+  { id: 'id_02', caution: 'pump/id_02 low reliability (Healthy does not rule out a fault)' },
   { id: 'id_04', caution: 'fan/id_04 lower clean AUC; slider/id_04 small validation set (53 clips)' },
-  { id: 'id_06', caution: 'slider/id_06 small validation set (53 clips)' },
+  { id: 'id_06', caution: 'slider/id_06 small validation set (53 clips); pump/id_06 low reliability (Healthy does not rule out a fault)' },
 ];
 
 export function MachineFormModal({
@@ -107,8 +107,8 @@ export function MachineFormModal({
       setError('Machine name is required.');
       return;
     }
-    if (!editingMachine && machineType !== 'fan' && machineType !== 'slider') {
-      setError('Selected machine type is not supported yet in v1.0.0. Choose fan or slider.');
+    if (!editingMachine && machineType === 'valve') {
+      setError('Selected machine type is not supported yet. Choose fan, slider, or pump.');
       return;
     }
     setSubmitting(true);

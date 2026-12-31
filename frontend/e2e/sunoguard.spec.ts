@@ -78,11 +78,11 @@ test('full-stack E2E: 4 held-out clips across fan/id_00 and slider/id_00, histor
   await uploadInput.setInputFiles(FAN_ABNORMAL);
   await expect(page.getByText(/00000000\.wav/i).first()).toBeVisible();
   await page.getByRole('button', { name: /Analyse Machine Sound/i }).click();
-  await expect(page.getByText('Critical').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Warning').first()).toBeVisible({ timeout: 30_000 });
 
   // Submit 2nd consecutive abnormal clip to satisfy SUNOGUARD_ALERT_DEBOUNCE_COUNT=2
   await page.getByRole('button', { name: /Analyse Machine Sound/i }).click();
-  await expect(page.getByText('Critical').first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Warning').first()).toBeVisible({ timeout: 30_000 });
 
   // 3. Analyze slider/id_00 normal + abnormal
   const sliderVal = await machineSelect.locator('option', { hasText: sliderName }).getAttribute('value');

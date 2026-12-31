@@ -23,6 +23,21 @@ def _default_release_dir() -> Path:
     return sibling if sibling.exists() else local
 
 
+def _default_extra_release_dirs() -> list[Path]:
+    candidates = [
+        Path("artifacts/release/v1.1.0-pump"),
+        Path(__file__).resolve().parents[2]
+        / "sunoguard-ml"
+        / "artifacts"
+        / "release"
+        / "v1.1.0-pump",
+    ]
+    for p in candidates:
+        if p.exists():
+            return [p]
+    return []
+
+
 class APISettings(BaseSettings):
     """Configuration loaded from environment variables (prefix: ``SUNOGUARD_``)."""
 
@@ -54,6 +69,9 @@ class APISettings(BaseSettings):
     # Storage & Database
     database_url: str = "postgresql+asyncpg://sunoguard:sunoguard@localhost:5432/sunoguard"
     release_dir: Path = Field(default_factory=_default_release_dir)
+    extra_release_dirs: Annotated[list[Path], NoDecode] = Field(
+        default_factory=_default_extra_release_dirs
+    )
     fallback_release_dir: Path | None = None
     upload_dir: Path = Path("artifacts/api_uploads")
     plots_dir: Path = Path("reports/api_predictions")
@@ -77,6 +95,23 @@ class APISettings(BaseSettings):
     # Drift monitoring
     drift_window_size: int = Field(default=20, ge=3)
     drift_z_threshold: float = Field(default=2.0, gt=0.0)
+
+    @field_validator("extra_release_dirs", mode="before")
+    @classmethod
+    def _split_extra_release_dirs(cls, v: object) -> list[Path]:
+        if isinstance(v, list):
+            return [Path(str(x).strip()) for x in v if str(x).strip()]
+        if isinstance(v, str):
+            raw = v.strip()
+            if not raw:
+                return []
+            if raw.startswith("["):
+                import json
+
+                parsed = json.loads(raw)
+                return [Path(str(x).strip()) for x in parsed if str(x).strip()]
+            return [Path(part.strip()) for part in raw.split(",") if part.strip()]
+        return []
 
     @field_validator("api_keys", "cors_origins", mode="before")
     @classmethod

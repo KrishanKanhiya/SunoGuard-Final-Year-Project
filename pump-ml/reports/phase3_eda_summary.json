@@ -1,0 +1,38 @@
+{
+  "rows": 4205,
+  "columns": 41,
+  "class_counts": {
+    "normal": 3749,
+    "abnormal": 456
+  },
+  "top_target_correlations": {
+    "rms_energy": 0.5164,
+    "mfcc_1_mean": 0.3458,
+    "mfcc_5_mean": -0.2783,
+    "peak_amplitude": 0.2241,
+    "mfcc_3_mean": -0.2113,
+    "mfcc_8_mean": -0.1645,
+    "mfcc_11_mean": -0.1569,
+    "mfcc_13_mean": 0.1335,
+    "mfcc_1_std": 0.1318,
+    "mfcc_4_mean": -0.1092
+  },
+  "normal_vs_abnormal_means": {
+    "rms_energy": {
+      "normal": 0.006675,
+      "abnormal": 0.009015
+    },
+    "crest_factor": {
+      "normal": 6.320707,
+      "abnormal": 6.097284
+    },
+    "spectral_centroid_mean": {
+      "normal": 2225.864323,
+      "abnormal": 2280.146899
+    },
+    "spectral_flatness_mean": {
+      "normal": 0.116974,
+      "abnormal": 0.13549
+    }
+  }
+}

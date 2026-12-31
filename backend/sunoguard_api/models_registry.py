@@ -83,6 +83,7 @@ class ModelRegistry:
         use_onnx: bool = True,
         verify_checksums: bool = True,
         fallback_dir: Path | None = None,
+        extra_release_dirs: list[Path] | None = None,
     ) -> None:
         """Verify checksums and preload all model bundles into memory."""
         if not release_dir.exists():
@@ -123,6 +124,31 @@ class ModelRegistry:
             else:
                 self._by_scope[(entry.machine_type, entry.machine_id)] = entry
 
+        for extra_dir in extra_release_dirs or []:
+            if not extra_dir.exists():
+                continue
+            if verify_checksums:
+                extra_verified = verify_checksums_file(extra_dir)
+                self.checksums_verified_count += extra_verified
+                logger.info("Verified %d release files in %s", extra_verified, extra_dir)
+            extra_manifest_path = extra_dir / "release_manifest.json"
+            extra_version = extra_dir.name
+            if extra_manifest_path.exists():
+                extra_manifest = json.loads(extra_manifest_path.read_text(encoding="utf-8"))
+                extra_version = str(extra_manifest.get("release_version", extra_version))
+            extra_root = extra_dir / "models" if (extra_dir / "models").exists() else extra_dir
+            for card_path in sorted(extra_root.rglob("model_card.json")):
+                bundle = load_bundle(
+                    card_path.parent,
+                    load_onnx=use_onnx,
+                    load_torchscript=not use_onnx,
+                )
+                entry = self._entry_from_bundle(bundle, release_version=extra_version)
+                if entry.granularity == "per_machine_type" or entry.machine_id == "all":
+                    self._fallback_by_type[entry.machine_type] = entry
+                else:
+                    self._by_scope[(entry.machine_type, entry.machine_id)] = entry
+
         if fallback_dir is not None and fallback_dir.exists():
             fb_root = (
                 fallback_dir / "models" if (fallback_dir / "models").exists() else fallback_dir
@@ -151,6 +177,13 @@ class ModelRegistry:
         m_id = str(card["machine_id"])
         gran = str(card.get("granularity", "per_machine_id"))
         flags: list[str] = []
+        raw_flags = card.get("weak_scope_flags", [])
+        if isinstance(raw_flags, list):
+            flags.extend(str(f) for f in raw_flags if str(f).strip())
+        if m_type == "pump":
+            flags.append("mimii_0db_only")
+            if m_id in {"id_00", "id_02", "id_06"} and "low_reliability" not in flags:
+                flags.append("low_reliability")
         n_val = bundle.thresholds.n_val_clips
         if n_val < 60:
             flags.append(f"small_val_normal(n={n_val})")

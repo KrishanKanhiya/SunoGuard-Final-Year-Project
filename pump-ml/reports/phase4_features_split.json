@@ -1,0 +1,27 @@
+{
+  "feature_count": 58,
+  "new_past_only_features": 18,
+  "splits": {
+    "train": {
+      "rows": 2941,
+      "normal": 2623,
+      "abnormal": 318
+    },
+    "val": {
+      "rows": 630,
+      "normal": 562,
+      "abnormal": 68
+    },
+    "test": {
+      "rows": 634,
+      "normal": 564,
+      "abnormal": 70
+    }
+  },
+  "leakage_checks": {
+    "path_overlap": 0,
+    "chronological_order_ok": true,
+    "scaler_fit_train_only": true,
+    "nan_or_inf_found": false
+  }
+}

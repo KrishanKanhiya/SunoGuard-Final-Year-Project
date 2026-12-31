@@ -40,6 +40,7 @@ def create_app(settings: APISettings | None = None) -> FastAPI:
             use_onnx=cfg.use_onnx,
             verify_checksums=cfg.verify_release_checksums,
             fallback_dir=cfg.fallback_release_dir,
+            extra_release_dirs=cfg.extra_release_dirs,
         )
         executor = ThreadPoolExecutor(
             max_workers=cfg.inference_workers,

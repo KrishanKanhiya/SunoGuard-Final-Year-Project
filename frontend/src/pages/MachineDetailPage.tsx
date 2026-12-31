@@ -42,6 +42,7 @@ import {
 } from '@/hooks/useSunoGuardData';
 import { formatDuration, formatTimestamp } from '@/lib/utils';
 import { sunoguardApi } from '@/services/api/sunoguard';
+import { getScopeWarnings } from '@/utils/scopeWarnings';
 import { useAppStore } from '@/stores/useAppStore';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -304,14 +305,28 @@ export function MachineDetailPage() {
         </div>
       )}
 
-      {matchingModel && matchingModel.weak_scope_flags.length > 0 && (
-        <div className="rounded-lg border border-border-subtle bg-bg-secondary px-4 py-2.5 text-xs text-text-secondary">
-          <strong className="text-status-warning">Scope Reliability Notice:</strong>{' '}
-          <span className="font-mono">{matchingModel.scope}</span> has disclosed v1.0.0 caveats:{' '}
-          <span className="font-mono text-text-primary">
-            {matchingModel.weak_scope_flags.join(', ')}
-          </span>
-          .
+      {((matchingModel && matchingModel.weak_scope_flags.length > 0) ||
+        machine?.machine_type === 'pump') && (
+        <div className="rounded-lg border border-border-subtle bg-bg-secondary px-4 py-2.5 text-xs text-text-secondary space-y-1">
+          {matchingModel && matchingModel.weak_scope_flags.length > 0 && (
+            <div>
+              <strong className="text-status-warning">Scope Reliability Notice:</strong>{' '}
+              <span className="font-mono">{matchingModel.scope}</span> caveats:{' '}
+              <span className="font-mono text-text-primary">
+                {matchingModel.weak_scope_flags.join(', ')}
+              </span>
+              .
+            </div>
+          )}
+          {getScopeWarnings(
+            machine?.machine_type,
+            machine?.machine_model_id,
+            matchingModel?.weak_scope_flags
+          ).map((warnText) => (
+            <div key={warnText} className="text-status-warning">
+              {warnText}
+            </div>
+          ))}
         </div>
       )}
 

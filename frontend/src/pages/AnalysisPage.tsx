@@ -32,6 +32,7 @@ import { useToastStore } from '@/components/ui/ToastViewport';
 import { useMachinesQuery, useModelsQuery } from '@/hooks/useSunoGuardData';
 import { formatBytes, formatDuration } from '@/lib/utils';
 import { sunoguardApi } from '@/services/api/sunoguard';
+import { getScopeWarnings } from '@/utils/scopeWarnings';
 import { extractRealAudioFeatures } from '@/services/audio/dsp';
 import { decodeAudioBlobToWav } from '@/services/audio/wavEncoder';
 import { useAudioSessionStore } from '@/stores/useAppStore';
@@ -193,17 +194,24 @@ export function AnalysisPage() {
         );
         return;
       }
-      const nextUrl = URL.createObjectURL(file);
+      const isNativeWav = originalName.toLowerCase().endsWith('.wav');
+      const uploadFile =
+        isNativeWav && blob instanceof File
+          ? blob
+          : isNativeWav
+            ? new File([blob], originalName, { type: 'audio/wav' })
+            : file;
+      const nextUrl = URL.createObjectURL(uploadFile);
       setAudioUrl(nextUrl);
-      setPreparedWavFile(file);
+      setPreparedWavFile(uploadFile);
       setAudioFeatures(feats);
       setOrigMeta({
         name: originalName,
-        size: file.size,
+        size: uploadFile.size,
         note:
           note ||
-          (originalName.toLowerCase().endsWith('.wav')
-            ? `Decoded & normalized to 16 kHz mono WAV (${audioBuffer.sampleRate} Hz input)`
+          (isNativeWav
+            ? `Original WAV preserved (${audioBuffer.sampleRate} Hz decoded preview)`
             : `Transcoded in-browser from ${originalName.split('.').pop()?.toUpperCase()} to 16 kHz mono WAV`),
       });
     } catch (err) {
@@ -484,12 +492,23 @@ export function AnalysisPage() {
                     completes.
                   </div>
                 )}
-                {(selectedMachine.machine_type === 'valve' ||
-                  selectedMachine.machine_type === 'pump') && (
+                {selectedMachine.machine_type === 'valve' && (
                   <div className="rounded border border-status-critical/40 bg-status-critical/10 px-2.5 py-1.5 text-[11px] text-status-critical">
-                    {selectedMachine.machine_type} models are not supported yet in v1.0.0. Switch to a registered fan or slider unit.
+                    {selectedMachine.machine_type} models are not supported yet. Switch to a registered fan, slider, or pump unit.
                   </div>
                 )}
+                {getScopeWarnings(
+                  selectedMachine.machine_type,
+                  selectedMachine.machine_model_id,
+                  matchingModel?.weak_scope_flags
+                ).map((warnText) => (
+                  <div
+                    key={warnText}
+                    className="rounded border border-status-warning/40 bg-status-warning/10 px-2.5 py-1.5 text-[11px] text-status-warning"
+                  >
+                    {warnText}
+                  </div>
+                ))}
                 {matchingModel && matchingModel.weak_scope_flags.length > 0 && (
                   <div className="text-[11px] text-status-warning">
                     Model caveat: {matchingModel.weak_scope_flags.join(', ')}
@@ -574,8 +593,7 @@ export function AnalysisPage() {
                     !selectedMachine ||
                     !preparedWavFile ||
                     submitting ||
-                    selectedMachine.machine_type === 'valve' ||
-                    selectedMachine.machine_type === 'pump'
+                    selectedMachine.machine_type === 'valve'
                   }
                   onClick={handleAnalyzeSubmit}
                 >
@@ -763,6 +781,27 @@ export function AnalysisPage() {
               <Button size="sm">Open Full Health Assessment Report →</Button>
             </Link>
           </CardHeader>
+          {selectedMachine &&
+            getScopeWarnings(
+              selectedMachine.machine_type,
+              selectedMachine.machine_model_id,
+              matchingModel?.weak_scope_flags
+            ).length > 0 && (
+              <div className="mx-6 mb-2 space-y-1.5">
+                {getScopeWarnings(
+                  selectedMachine.machine_type,
+                  selectedMachine.machine_model_id,
+                  matchingModel?.weak_scope_flags
+                ).map((warnText) => (
+                  <div
+                    key={warnText}
+                    className="rounded border border-status-warning/40 bg-status-warning/10 px-3 py-1.5 text-xs text-status-warning"
+                  >
+                    {warnText}
+                  </div>
+                ))}
+              </div>
+            )}
           <CardContent className="space-y-4">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center">
               <CircularScoreGauge

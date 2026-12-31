@@ -1,0 +1,40 @@
+{
+  "best_params": {
+    "max_depth": 3,
+    "learning_rate": 0.05,
+    "n_estimators": 300,
+    "min_child_weight": 3,
+    "reg_lambda": 5.0
+  },
+  "time_series_cv_mean_roc_auc": 0.9851,
+  "tuned_threshold_on_val": 0.36,
+  "before": {
+    "train_roc_auc": 1.0,
+    "val_at_0.5": {
+      "roc_auc": 0.7681,
+      "pr_auc": 0.6403,
+      "precision": 0.8947,
+      "recall": 0.5,
+      "f1": 0.6415
+    },
+    "overfit_gap_auc": 0.2319
+  },
+  "after": {
+    "train_roc_auc": 1.0,
+    "val_at_0.5": {
+      "roc_auc": 0.7551,
+      "pr_auc": 0.6492,
+      "precision": 0.878,
+      "recall": 0.5294,
+      "f1": 0.6606
+    },
+    "val_at_tuned_threshold": {
+      "roc_auc": 0.7551,
+      "pr_auc": 0.6492,
+      "precision": 0.8298,
+      "recall": 0.5735,
+      "f1": 0.6783
+    },
+    "overfit_gap_auc": 0.2449
+  }
+}
